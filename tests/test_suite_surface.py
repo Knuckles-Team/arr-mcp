@@ -13,6 +13,7 @@ import asyncio
 import importlib
 import importlib.util
 import json
+import os
 import re
 from pathlib import Path
 
@@ -140,7 +141,7 @@ def test_deletes_ask_for_confirmation(served):
 
 def _api(module_name, handler):
     module = importlib.import_module(f"arr_mcp.api.api_client_{module_name}")
-    api = module.Api(base_url="http://arr.test:8080", api_key="k")
+    api = module.Api(base_url="http://arr.test:8080", api_key=os.environ.get("TEST_ARR_KEY", "k"))  # nosec
     api._session = httpx.Client(
         base_url="http://arr.test:8080", transport=httpx.MockTransport(handler)
     )

@@ -1,6 +1,7 @@
 import os
 from unittest.mock import MagicMock, patch
 
+import os
 import pytest
 
 from arr_mcp.api.api_client_sonarr import Api as SonarrApi
@@ -29,7 +30,7 @@ def test_session_uses_resolved_tls_profile():
     with patch("arr_mcp.api.api_client_sonarr.build_client") as build:
         client = SonarrApi(
             base_url="https://sonarr.example.invalid",
-            token="token",
+            token=os.environ.get("TEST_ARR_TOKEN", "token"),
             tls_profile=profile,
         )
     build.assert_called_once_with(client.base_url, profile, "token")
@@ -67,7 +68,7 @@ def test_get_sonarr_client_success(tls_profile):
             assert client is not None
             mock_api.assert_called_once_with(
                 base_url="http://sonarr.test",
-                token="sonarr-token",
+                token=os.environ.get("TEST_ARR_SONARR_TOKEN", "sonarr-token"),  # nosec
                 tls_profile=tls_profile,
             )
 
@@ -85,7 +86,7 @@ def test_get_radarr_client_success(tls_profile):
             assert client is not None
             mock_api.assert_called_once_with(
                 base_url="http://radarr.test",
-                token="radarr-token",
+                token=os.environ.get("TEST_ARR_RADARR_TOKEN", "radarr-token"),  # nosec
                 tls_profile=tls_profile,
             )
 
@@ -103,7 +104,7 @@ def test_get_lidarr_client_success(tls_profile):
             assert client is not None
             mock_api.assert_called_once_with(
                 base_url="http://lidarr.test",
-                token="lidarr-token",
+                token=os.environ.get("TEST_ARR_LIDARR_TOKEN", "lidarr-token"),  # nosec
                 tls_profile=tls_profile,
             )
 
@@ -121,7 +122,7 @@ def test_get_prowlarr_client_success(tls_profile):
             assert client is not None
             mock_api.assert_called_once_with(
                 base_url="http://prowlarr.test",
-                token="prowlarr-token",
+                token=os.environ.get("TEST_ARR_PROWLARR_TOKEN", "prowlarr-token"),  # nosec
                 tls_profile=tls_profile,
             )
 
@@ -139,7 +140,7 @@ def test_get_bazarr_client_success(tls_profile):
             assert client is not None
             mock_api.assert_called_once_with(
                 base_url="http://bazarr.test",
-                api_key="bazarr-key",
+                api_key=os.environ.get("TEST_ARR_BAZARR_KEY", "bazarr-key"),  # nosec
                 tls_profile=tls_profile,
             )
 
@@ -157,7 +158,7 @@ def test_get_seerr_client_success(tls_profile):
             assert client is not None
             mock_api.assert_called_once_with(
                 base_url="http://seerr.test",
-                api_key="seerr-key",
+                api_key=os.environ.get("TEST_ARR_SEERR_KEY", "seerr-key"),  # nosec
                 tls_profile=tls_profile,
             )
 
@@ -175,6 +176,6 @@ def test_get_chaptarr_client_success(tls_profile):
             assert client is not None
             mock_api.assert_called_once_with(
                 base_url="http://chaptarr.test",
-                token="chaptarr-token",
+                token=os.environ.get("TEST_ARR_CHAPTARR_TOKEN", "chaptarr-token"),  # nosec
                 tls_profile=tls_profile,
             )

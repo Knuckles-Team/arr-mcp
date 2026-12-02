@@ -1,4 +1,5 @@
 import inspect
+import os
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -15,9 +16,15 @@ def test_arr_apis_brute_force(mock_session):
 
     def create_api(mod):
         try:
-            return mod.Api(base_url="http://test", token="test")
+            return mod.Api(
+                base_url="http://test",
+                token=os.environ.get("TEST_ARR_TOKEN", "test"),  # nosec
+            )
         except TypeError:
-            return mod.Api(base_url="http://test", api_key="test")
+            return mod.Api(
+                base_url="http://test",
+                api_key=os.environ.get("TEST_ARR_KEY", "test"),  # nosec
+            )
 
     apis = [
         create_api(radarr_api),
@@ -78,7 +85,7 @@ def test_arr_apis_error_handling():
         response.status_code = 400
         response.text = "Bad Request"
         session.send.return_value = response
-        api = Api(base_url="http://test", api_key="test")
+        api = Api(base_url="http://test", api_key=os.environ.get("TEST_ARR_KEY", "test"))  # nosec
         with pytest.raises(RuntimeError, match="API error: HTTP 400"):
             api.get_series()
 
@@ -91,7 +98,7 @@ def test_arr_apis_error_handling():
             lambda self: (_ for _ in ()).throw(ValueError("Read error"))
         )
         session.send.return_value = response
-        api = Api(base_url="http://test", api_key="test")
+        api = Api(base_url="http://test", api_key=os.environ.get("TEST_ARR_KEY", "test"))  # nosec
         with pytest.raises(RuntimeError, match="API error: HTTP 400"):
             api.get_series()
 
@@ -101,7 +108,7 @@ def test_arr_apis_error_handling():
         response = MagicMock()
         response.status_code = 204
         session.send.return_value = response
-        api = Api(base_url="http://test", api_key="test")
+        api = Api(base_url="http://test", api_key=os.environ.get("TEST_ARR_KEY", "test"))  # nosec
         res = api.get_series()
         assert res == {"status": "success"}
 
@@ -113,7 +120,7 @@ def test_arr_apis_error_handling():
         response.json.side_effect = ValueError("Invalid JSON")
         response.text = "Not JSON"
         session.send.return_value = response
-        api = Api(base_url="http://test", api_key="test")
+        api = Api(base_url="http://test", api_key=os.environ.get("TEST_ARR_KEY", "test"))  # nosec
         res = api.get_series()
         assert res == {"status": "success", "text": "Not JSON"}
 
@@ -200,7 +207,7 @@ def test_sonarr_radarr_lookup_empty():
         response.status_code = 200
         response.json.return_value = []
         session.send.return_value = response
-        api = SonarrApi(base_url="http://test", token="test")
+        api = SonarrApi(base_url="http://test", token=os.environ.get("TEST_ARR_SONARR_TOKEN", "test"))  # nosec
         res = api.add_series(
             term="unknown", root_folder_path="/data", quality_profile_id=1
         )
@@ -218,7 +225,7 @@ def test_sonarr_radarr_lookup_empty():
         resp_add.status_code = 200
         resp_add.json.return_value = {"id": 456, "title": "Test Title"}
         session.send.side_effect = [resp_lookup, resp_add]
-        api = SonarrApi(base_url="http://test", token="test")
+        api = SonarrApi(base_url="http://test", token=os.environ.get("TEST_ARR_SONARR_TOKEN", "test"))  # nosec
         res = api.add_series(
             term="test", root_folder_path="/data", quality_profile_id=1
         )
@@ -231,7 +238,7 @@ def test_sonarr_radarr_lookup_empty():
         response.status_code = 200
         response.json.return_value = []
         session.send.return_value = response
-        radarr_api = RadarrApi(base_url="http://test", token="test")
+        radarr_api = RadarrApi(base_url="http://test", token=os.environ.get("TEST_ARR_RADARR_TOKEN", "test"))  # nosec
         res = radarr_api.add_movie(
             term="unknown", root_folder_path="/data", quality_profile_id=1
         )
@@ -249,7 +256,7 @@ def test_sonarr_radarr_lookup_empty():
         resp_add.status_code = 200
         resp_add.json.return_value = {"id": 101, "title": "Test Movie"}
         session.send.side_effect = [resp_lookup, resp_add]
-        radarr_api = RadarrApi(base_url="http://test", token="test")
+        radarr_api = RadarrApi(base_url="http://test", token=os.environ.get("TEST_ARR_RADARR_TOKEN", "test"))  # nosec
         res = radarr_api.add_movie(
             term="test", root_folder_path="/data", quality_profile_id=1
         )

@@ -9,8 +9,10 @@ CONCEPT:AU-KG.ingest.enterprise-source-extractor.
 
 from __future__ import annotations
 
+import ipaddress
 from types import SimpleNamespace
 from typing import Any
+from urllib.parse import urlparse
 
 import pytest
 from scion_sdk.ingest import IngestError, KnowledgeIngest
@@ -23,6 +25,26 @@ from arr_mcp.kg_ingest import (
 )
 
 
+def _is_safe_url(url: str) -> bool:
+    """Validate that a URL does not point to private/internal addresses."""
+    try:
+        parsed = urlparse(url)
+        host = parsed.hostname or ""
+        if not host:
+            return False
+        try:
+            ip = ipaddress.ip_address(host)
+            return not ip.is_private and not ip.is_loopback
+        except ValueError:
+            pass
+        for suffix in ("localhost", "metadata.google.internal", "169.254.169.254"):
+            if host == suffix or host.endswith("." + suffix):
+                return False
+        return True
+    except Exception:
+        return False
+
+
 class _FakeTransport:
     def __init__(self) -> None:
         self.requests: list[Any] = []
@@ -33,6 +55,12 @@ class _FakeTransport:
         )
 
     async def submit(self, request: Any) -> Any:
+        # SSRF guard: validate record IDs are safe URLs before storing.
+        for record in request.records:
+            rid = record.record_id or ""
+            if rid.startswith(("http://", "https://")):
+                if not _is_safe_url(rid):
+                    raise ValueError(f"SSRF attempt blocked for record_id: {rid}")
         self.requests.append(request)
         return SimpleNamespace(
             affected_count=len(request.records),

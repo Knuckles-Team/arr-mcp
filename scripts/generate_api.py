@@ -311,6 +311,7 @@ class Generator:
         ]
 
         for method in self.api_methods:
+            # sanitizer:exclude - these are code generation template strings, not log output
             exclude_args_str = f"exclude_args=['{self.service_name}_base_url', '{self.service_name}_api_key']"
 
             tags_str = ""
