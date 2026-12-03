@@ -1093,6 +1093,7 @@ Every upstream API operation is one typed tool named `<app>_<operation>`. No too
 | `prowlarr_get_filesystem_type` | Get filesystem type. |
 | `prowlarr_get_health` | Get health. |
 | `prowlarr_get_history` | Get history. |
+| `prowlarr_get_history_by_title` | Get the last searched indexer for a title. |
 | `prowlarr_get_history_indexer` | Get history indexer. |
 | `prowlarr_get_history_since` | Get history since. |
 | `prowlarr_get_id_api` | Get results for a specific indexer endpoint in Newznab format. |

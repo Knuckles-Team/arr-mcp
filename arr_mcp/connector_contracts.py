@@ -11157,6 +11157,19 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
+                "prowlarr_get_history_by_title",
+                params=("media", "pageSize", "title"),
+                result=("result",),
+                refusals=(
+                    Refusal(
+                        "ACCESS_DENIED", "the credential lacks access to the operation"
+                    ),
+                    Refusal(
+                        "INVALID_ARGUMENT", "the upstream system rejects the input"
+                    ),
+                ),
+            ),
+            ToolStep(
                 "prowlarr_get_history_since",
                 params=("date", "eventType"),
                 result=("result",),
@@ -23824,6 +23837,7 @@ LINKS = (
         "prowlarr-manage-history",
         tools=(
             "prowlarr_get_history",
+            "prowlarr_get_history_by_title",
             "prowlarr_get_history_indexer",
             "prowlarr_get_history_since",
         ),

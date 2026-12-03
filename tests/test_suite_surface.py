@@ -90,7 +90,7 @@ def served():
 # --- R001: one typed tool per upstream operation ---------------------------
 
 
-@pytest.mark.spec(f"{ID}-R001")
+@pytest.mark.spec("CONN-ARR-MCP-SUITE-R001")
 @pytest.mark.parametrize("app", APPS)
 def test_every_upstream_operation_has_a_client_method(app):
     ours = _client_operations(app)
@@ -104,7 +104,7 @@ def test_every_upstream_operation_has_a_client_method(app):
     assert not stray, f"{app}: client calls routes the upstream does not serve: {stray}"
 
 
-@pytest.mark.spec(f"{ID}-R001")
+@pytest.mark.spec("CONN-ARR-MCP-SUITE-R001")
 @pytest.mark.parametrize("app", APPS)
 def test_every_client_method_is_served_as_a_tool(app, served):
     tools, _, _ = served
@@ -115,7 +115,7 @@ def test_every_client_method_is_served_as_a_tool(app, served):
 # --- R002: typed only; no action routing and no raw request ---------------
 
 
-@pytest.mark.spec(f"{ID}-R002")
+@pytest.mark.spec("CONN-ARR-MCP-SUITE-R002")
 def test_no_action_routed_or_raw_request_tool(served):
     tools, _, _ = served
     for name, tool in tools.items():
@@ -126,7 +126,7 @@ def test_no_action_routed_or_raw_request_tool(served):
         assert not ({"method", "endpoint"} <= properties), name
 
 
-@pytest.mark.spec(f"{ID}-R002")
+@pytest.mark.spec("CONN-ARR-MCP-SUITE-R002")
 def test_deletes_ask_for_confirmation(served):
     tools, _, _ = served
     deletes = [t for n, t in tools.items() if "_delete_" in n]
@@ -147,7 +147,7 @@ def _api(module_name, handler):
     return api
 
 
-@pytest.mark.spec(f"{ID}-R003")
+@pytest.mark.spec("CONN-ARR-MCP-SUITE-R003")
 def test_an_html_page_is_refused_not_reported_as_success():
     def handler(request):
         return httpx.Response(
@@ -159,7 +159,7 @@ def test_an_html_page_is_refused_not_reported_as_success():
         api.get_episodes_blacklist()
 
 
-@pytest.mark.spec(f"{ID}-R003")
+@pytest.mark.spec("CONN-ARR-MCP-SUITE-R003")
 def test_bazarr_routes_and_query_parameters_match_the_live_api():
     seen = []
 
@@ -178,7 +178,7 @@ def test_bazarr_routes_and_query_parameters_match_the_live_api():
     assert seen[1].url.params["episodeid"] == "2"
 
 
-@pytest.mark.spec(f"{ID}-R003")
+@pytest.mark.spec("CONN-ARR-MCP-SUITE-R003")
 def test_seerr_body_fields_travel_as_json():
     seen = []
 
@@ -211,14 +211,14 @@ def _contract_tools(g):
     return {str(name) for name in g.objects(None, rdflib.URIRef(ARR + "toolName"))}
 
 
-@pytest.mark.spec(f"{ID}-R004")
+@pytest.mark.spec("CONN-ARR-MCP-SUITE-R004")
 def test_contract_tools_are_served(graph, served):
     tools, _, _ = served
     missing = sorted(_contract_tools(graph) - set(tools))
     assert not missing, missing
 
 
-@pytest.mark.spec(f"{ID}-R004")
+@pytest.mark.spec("CONN-ARR-MCP-SUITE-R004")
 def test_every_app_has_a_skill_and_contracts(graph):
     skills = {
         str(o)
@@ -231,7 +231,7 @@ def test_every_app_has_a_skill_and_contracts(graph):
     assert set(APPS) <= contract_apps
 
 
-@pytest.mark.spec(f"{ID}-R004")
+@pytest.mark.spec("CONN-ARR-MCP-SUITE-R004")
 def test_contract_steps_are_ordered_and_bound(graph):
     has_step = rdflib.URIRef("https://knuckles-team.github.io/ontology/core#hasStep")
     index = rdflib.URIRef("https://knuckles-team.github.io/ontology/core#stepIndex")
@@ -247,7 +247,7 @@ def test_contract_steps_are_ordered_and_bound(graph):
             assert graph.value(step, calls) is not None, step
 
 
-@pytest.mark.spec(f"{ID}-R004")
+@pytest.mark.spec("CONN-ARR-MCP-SUITE-R004")
 def test_skill_files_name_only_served_tools(served):
     tools, _, _ = served
     named = re.compile(
@@ -267,13 +267,13 @@ def test_skill_files_name_only_served_tools(served):
 PROMPTS = sorted(p.stem for p in (PKG / "prompts").glob("*.json"))
 
 
-@pytest.mark.spec(f"{ID}-R005")
+@pytest.mark.spec("CONN-ARR-MCP-SUITE-R005")
 def test_operator_and_role_prompts_exist():
     assert "arr_operator" in PROMPTS
     assert {"media_librarian", "request_manager", "indexer_maintainer"} <= set(PROMPTS)
 
 
-@pytest.mark.spec(f"{ID}-R005")
+@pytest.mark.spec("CONN-ARR-MCP-SUITE-R005")
 @pytest.mark.parametrize("name", PROMPTS)
 def test_prompt_is_a_complete_agent_definition(name, served, graph):
     tools, prompts, _ = served
@@ -308,7 +308,7 @@ def test_prompt_is_a_complete_agent_definition(name, served, graph):
 # --- R006: data location, routing and federation --------------------------
 
 
-@pytest.mark.spec(f"{ID}-R006")
+@pytest.mark.spec("CONN-ARR-MCP-SUITE-R006")
 def test_every_app_has_an_instance_library_and_settings(graph):
     instance_of = rdflib.URIRef("https://knuckles-team.github.io/ontology/core#instanceOf")
     for app in APPS:
@@ -319,7 +319,7 @@ def test_every_app_has_an_instance_library_and_settings(graph):
         assert setting == f"{app.upper()}_BASE_URL"
 
 
-@pytest.mark.spec(f"{ID}-R006")
+@pytest.mark.spec("CONN-ARR-MCP-SUITE-R006")
 def test_routing_and_federation_are_recorded(graph):
     routes = list(graph.subjects(RDF.type, rdflib.URIRef(ARR + "RoutingRule")))
     links = list(graph.subjects(RDF.type, rdflib.URIRef(ARR + "FederationLink")))
@@ -347,12 +347,12 @@ def _core_graph():
     return core
 
 
-@pytest.mark.spec(f"{ID}-R007")
+@pytest.mark.spec("CONN-ARR-MCP-SUITE-R007")
 def test_no_ontology_imports(graph):
     assert list(graph.objects(None, OWL.imports)) == []
 
 
-@pytest.mark.spec(f"{ID}-R007")
+@pytest.mark.spec("CONN-ARR-MCP-SUITE-R007")
 def test_every_class_reaches_medulla_core_and_bfo_entity(graph):
     core = _core_graph()
     merged = core + graph
@@ -367,7 +367,7 @@ def test_every_class_reaches_medulla_core_and_bfo_entity(graph):
         assert str(cls).startswith(ARR), f"{cls}: core classes are never redeclared"
 
 
-@pytest.mark.spec(f"{ID}-R007")
+@pytest.mark.spec("CONN-ARR-MCP-SUITE-R007")
 def test_media_classes_the_library_holds_are_core(graph):
     core = _core_graph()
     core_classes = set(core.subjects(RDF.type, OWL.Class))
@@ -379,7 +379,7 @@ def test_media_classes_the_library_holds_are_core(graph):
 # --- R008: knowledge-graph ingest uses core classes and served tools ------
 
 
-@pytest.mark.spec(f"{ID}-R008")
+@pytest.mark.spec("CONN-ARR-MCP-SUITE-R008")
 def test_ingest_presets_name_served_tools_with_current_pins(served):
     import yaml
     from fastmcp import Client
@@ -404,7 +404,7 @@ def test_ingest_presets_name_served_tools_with_current_pins(served):
         ]
 
 
-@pytest.mark.spec(f"{ID}-R008")
+@pytest.mark.spec("CONN-ARR-MCP-SUITE-R008")
 def test_ingest_node_types_are_medulla_core_classes():
     core = _core_graph()
     source = (PKG / "kg_ingest.py").read_text()
@@ -415,7 +415,7 @@ def test_ingest_node_types_are_medulla_core_classes():
 # --- R009: Bazarr operations hidden from its swagger -------------------------
 
 
-@pytest.mark.spec(f"{ID}-R009")
+@pytest.mark.spec("CONN-ARR-MCP-SUITE-R009")
 def test_bazarr_settings_save_posts_the_settings_page_form():
     seen = []
 
@@ -439,7 +439,7 @@ def test_bazarr_settings_save_posts_the_settings_page_form():
     assert "languages-enabled=en" in body
 
 
-@pytest.mark.spec(f"{ID}-R009")
+@pytest.mark.spec("CONN-ARR-MCP-SUITE-R009")
 def test_bazarr_hidden_operations_are_served(served):
     tools, _, _ = served
     for name in (
@@ -454,7 +454,7 @@ def test_bazarr_hidden_operations_are_served(served):
 # --- R010: a failed call carries the app's own reason ------------------------
 
 
-@pytest.mark.spec(f"{ID}-R010")
+@pytest.mark.spec("CONN-ARR-MCP-SUITE-R010")
 @pytest.mark.parametrize(
     ("body", "reason"),
     [
@@ -490,7 +490,7 @@ def test_a_failed_call_raises_with_the_upstream_reason(body, reason):
     assert reason in str(raised.value)
 
 
-@pytest.mark.spec(f"{ID}-R010")
+@pytest.mark.spec("CONN-ARR-MCP-SUITE-R010")
 def test_a_proxy_error_page_is_named_not_dumped():
     def handler(request):
         return httpx.Response(
@@ -502,7 +502,7 @@ def test_a_proxy_error_page_is_named_not_dumped():
         api.get_badges()
 
 
-@pytest.mark.spec(f"{ID}-R010")
+@pytest.mark.spec("CONN-ARR-MCP-SUITE-R010")
 @pytest.mark.parametrize("app", APPS)
 def test_every_client_raises_through_the_shared_boundary(app):
     source = (PKG / f"api/api_client_{app}.py").read_text()
@@ -510,7 +510,7 @@ def test_every_client_raises_through_the_shared_boundary(app):
     assert 'RuntimeError(f"API error: HTTP {response.status_code}")' not in source
 
 
-@pytest.mark.spec(f"{ID}-R010")
+@pytest.mark.spec("CONN-ARR-MCP-SUITE-R010")
 def test_long_upstream_operations_have_minutes_not_seconds():
     from arr_mcp.api import _security
 
@@ -531,7 +531,7 @@ PROVISIONING = {
 }
 
 
-@pytest.mark.spec(f"{ID}-R011")
+@pytest.mark.spec("CONN-ARR-MCP-SUITE-R011")
 @pytest.mark.parametrize("contract", sorted(PROVISIONING))
 def test_provisioning_contracts_are_recorded_with_approval_steps(contract, graph):
     skill, prompt = PROVISIONING[contract]
@@ -559,7 +559,7 @@ def test_provisioning_contracts_are_recorded_with_approval_steps(contract, graph
 # --- R012: settings reads never return secret values -------------------------
 
 
-@pytest.mark.spec(f"{ID}-R012")
+@pytest.mark.spec("CONN-ARR-MCP-SUITE-R012")
 def test_bazarr_settings_read_masks_secrets():
     def handler(request):
         return httpx.Response(
@@ -586,7 +586,7 @@ def test_bazarr_settings_read_masks_secrets():
 # --- R013: the whole surface is declared -------------------------------------
 
 
-@pytest.mark.spec(f"{ID}-R013")
+@pytest.mark.spec("CONN-ARR-MCP-SUITE-R013")
 def test_every_tool_is_called_by_a_contract_step(served):
     from arr_mcp.connector_contracts import CONTRACTS
 

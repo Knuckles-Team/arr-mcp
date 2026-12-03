@@ -514,6 +514,60 @@ class Api:
             params["limit"] = limit
         return self._request("GET", "/api/v1/history/indexer", params=params, data=None)
 
+    def get_history_by_title(
+        self, title: str, media: str = "movie", pageSize: int | None = None
+    ) -> Any:
+        """Get the last searched indexer for a title.
+
+        Radarr and Sonarr keep no per-title search log and Prowlarr history is
+        keyed by query, so the title is resolved against the library of the
+        matching app and the history record whose query names it is returned.
+        """
+        from arr_mcp.auth import get_radarr_client, get_sonarr_client
+
+        if media not in ("movie", "series"):
+            raise ValueError("media must be 'movie' or 'series'")
+        wanted = title.strip().casefold()
+        library = (
+            get_radarr_client().get_movie()
+            if media == "movie"
+            else get_sonarr_client().get_series()
+        )
+        titles = {wanted}
+        for item in library if isinstance(library, list) else []:
+            names = [item.get("title"), item.get("originalTitle")]
+            names += [a.get("title") for a in item.get("alternateTitles") or []]
+            lowered = {str(n).strip().casefold() for n in names if n}
+            if wanted in lowered:
+                titles |= lowered
+        page = self.get_history(
+            page=1,
+            pageSize=pageSize or 250,
+            sortKey="date",
+            sortDirection="descending",
+        )
+        records = page.get("records", []) if isinstance(page, dict) else page
+        for record in records or []:
+            data = record.get("data") or {}
+            query = str(data.get("query") or "").strip().casefold()
+            if query and any(t in query for t in titles):
+                return {
+                    "title": title,
+                    "media": media,
+                    "indexerId": record.get("indexerId"),
+                    "date": record.get("date"),
+                    "query": data.get("query"),
+                    "eventType": record.get("eventType"),
+                }
+        return {
+            "title": title,
+            "media": media,
+            "indexerId": None,
+            "date": None,
+            "query": None,
+            "eventType": None,
+        }
+
     def get_config_host_id(self, id: int) -> Any:
         """Get specific config host."""
         params: dict[str, Any] = {}

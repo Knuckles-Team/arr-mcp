@@ -44,7 +44,7 @@ def _key(module) -> str:
     return "api_key" if module in (api_client_bazarr, api_client_seerr) else "token"
 
 
-@pytest.mark.spec(f"{ID}.1")
+@pytest.mark.spec("CONN-ARR-MCP-SDK-CENTRALIZATION-R001.1")
 @pytest.mark.parametrize("module", MODULES, ids=lambda m: m.__name__.rsplit("_", 1)[1])
 def test_clients_are_governed_and_send_the_api_key(module) -> None:
     for path in (ROOT / "arr_mcp").rglob("*.py"):
@@ -63,7 +63,7 @@ def test_clients_are_governed_and_send_the_api_key(module) -> None:
     assert seen[0].headers["X-Api-Key"] == "secret"
 
 
-@pytest.mark.spec(f"{ID}.3")
+@pytest.mark.spec("CONN-ARR-MCP-SDK-CENTRALIZATION-R001.3")
 def test_request_shapes_are_unchanged() -> None:
     seen: list[httpx.Request] = []
 
@@ -85,7 +85,7 @@ def test_request_shapes_are_unchanged() -> None:
         api._request("GET", "https://evil.example/api")
 
 
-@pytest.mark.spec(f"{ID}.4")
+@pytest.mark.spec("CONN-ARR-MCP-SDK-CENTRALIZATION-R001.4")
 def test_dependencies_come_from_the_sdk() -> None:
     text = (ROOT / "pyproject.toml").read_text()
     assert not re.search(r'"(requests|urllib3)\s*[>=<~!]', text)
