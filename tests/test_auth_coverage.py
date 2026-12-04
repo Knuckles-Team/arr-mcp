@@ -36,6 +36,20 @@ def test_session_uses_resolved_tls_profile():
     assert client._session is build.return_value
 
 
+@pytest.mark.spec("CONN-ARR-MCP-SDK-CENTRALIZATION-R001.2")
+@pytest.mark.parametrize(
+    "service", ["radarr", "sonarr", "lidarr", "prowlarr", "bazarr", "seerr", "chaptarr"]
+)
+def test_every_client_builds_from_the_resolved_tls_profile(service):
+    import importlib
+
+    module = importlib.import_module(f"arr_mcp.api.api_client_{service}")
+    profile = MagicMock()
+    with patch.object(module, "build_client") as build:
+        module.Api(base_url=f"https://{service}.example.invalid", tls_profile=profile)
+    assert build.call_args.args[1] is profile
+
+
 @pytest.mark.parametrize(
     "getter,env_var",
     [
