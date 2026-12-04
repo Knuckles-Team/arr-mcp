@@ -9,7 +9,7 @@ description = "Arr Suite MCP Server for Agentic AI!"
 readme = "README.md"
 classifiers = [ "Development Status :: 4 - Beta", "License :: OSI Approved :: MIT License", "Environment :: Console", "Operating System :: POSIX :: Linux", "Programming Language :: Python :: 3",]
 requires-python = ">=3.12, <3.15"
-dependencies = [ "scion-sdk[mcp]>=0.14.1,<0.15", "tree-sitter>=0.26.0", "pydantic>=2.14.1",]
+dependencies = [ "scion-sdk[mcp]>=0.14.1,<0.15", "tree-sitter>=0.27.0", "pydantic>=2.14.4",]
 [[project.authors]]
 name = "Repository Maintainers"
 email = "maintainers@knuckles.team"
@@ -19,8 +19,8 @@ text = "MIT"
 
 [project.optional-dependencies]
 test = [
-    "pytest-xdist>=3.8.0", "pytest>=9.1.1", "pytest-asyncio>=1.4.0",
-    "rdflib>=7.0.0,<8", "medulla>=3.3.4,<4",]
+    "pytest-xdist>=3.8.0", "pytest>=9.2.0", "pytest-asyncio>=1.5.0",
+    "rdflib>=7.6.0,<8", "medulla>=3.3.4,<4",]
 
 [project.scripts]
 arr-mcp = "scion_sdk.cli:serve"

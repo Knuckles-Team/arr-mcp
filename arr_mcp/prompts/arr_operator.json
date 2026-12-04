@@ -875,6 +875,7 @@
       "prowlarr_get_filesystem_type",
       "prowlarr_get_health",
       "prowlarr_get_history",
+      "prowlarr_get_history_by_title",
       "prowlarr_get_history_indexer",
       "prowlarr_get_history_since",
       "prowlarr_get_id_api",
