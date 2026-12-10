@@ -1,5 +1,7 @@
 # CONN-ARR-MCP-COMPETENCY-OPERATIONS — Per-title search history
 
+Part: conn.media.arr-mcp — arr-mcp
+
 Owner: arr-mcp. Cross-repo IDs: MEDULLA-MEDIA-VOCAB-R021.
 
 ## Purpose and user stories
