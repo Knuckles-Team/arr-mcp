@@ -32,8 +32,6 @@ Written by ``scripts/generate_api_client.py`` from the {title} API description
 (CONN-ARR-MCP-SUITE-R001).
 """
 
-# ruff: noqa: E501
-
 from __future__ import annotations
 
 from typing import Annotated, Any

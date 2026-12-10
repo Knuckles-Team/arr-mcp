@@ -179,7 +179,7 @@ def raise_for_api_error(response: httpx.Response) -> None:
                     break
         else:
             raw.extend(str(getattr(response, "text", "") or "").encode())
-    except Exception:  # noqa: BLE001 - an unreadable body still raises the status
+    except Exception:  # an unreadable body still raises the status
         raw.clear()
     text = raw[:_MAX_ERROR_BYTES].decode("utf-8", errors="replace").strip()
     kind = (

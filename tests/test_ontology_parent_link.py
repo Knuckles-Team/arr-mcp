@@ -3,9 +3,8 @@
 from pathlib import Path
 
 import pytest
-
-rdflib = pytest.importorskip("rdflib")
-from rdflib.namespace import OWL, RDF  # noqa: E402
+import rdflib
+from rdflib.namespace import OWL, RDF
 
 ONTOLOGY = Path(__file__).resolve().parents[1] / "arr_mcp" / "ontology"
 

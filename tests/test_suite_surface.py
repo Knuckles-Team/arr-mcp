@@ -18,9 +18,8 @@ from pathlib import Path
 
 import httpx
 import pytest
-
-rdflib = pytest.importorskip("rdflib")
-from rdflib.namespace import OWL, RDF, RDFS  # noqa: E402
+import rdflib
+from rdflib.namespace import OWL, RDF, RDFS
 
 ID = "CONN-ARR-MCP-SUITE"
 ROOT = Path(__file__).resolve().parents[1]

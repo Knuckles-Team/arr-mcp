@@ -347,7 +347,7 @@ class Generator:
 
             content.append(
                 f'    auth_kw = "api_key" if "{self.service_name}" in ["bazarr", "seerr"] else "token"\n'
-                f'    client = Api(base_url={self.service_name}_base_url, **{{auth_kw: {self.service_name}_api_key}}, tls_profile=resolve_tls_profile("{self.service_name}"))  # type: ignore'
+                f'    client = Api(base_url={self.service_name}_base_url, **{{auth_kw: {self.service_name}_api_key}}, tls_profile=resolve_tls_profile("{self.service_name}"))'
             )
 
             call_args = []
