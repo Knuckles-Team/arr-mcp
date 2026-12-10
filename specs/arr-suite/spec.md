@@ -1,5 +1,7 @@
 # CONN-ARR-MCP-SUITE — The arr suite surface and its content
 
+Part: conn.media.arr-mcp — arr-mcp
+
 Owner: arr-mcp. Cross-repo IDs: none.
 
 ## Purpose and user stories
