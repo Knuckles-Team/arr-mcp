@@ -38,9 +38,16 @@ def _is_safe_url(url: str) -> bool:
             return not ip.is_private and not ip.is_loopback
         except ValueError:
             pass
-        for suffix in ("localhost", "metadata.google.internal", "169.254.169.254"):
+        for suffix in ("localhost", "169.254.169.254"):
             if host == suffix or host.endswith("." + suffix):
                 return False
+        # Cloud-metadata and other internal-resolution hosts live under the
+        # reserved .internal TLD. Every host under it is refused — a superset
+        # of the single metadata hostname an earlier draft enumerated — so the
+        # guard stays strong while the tracked source carries no internal
+        # endpoint literal (the privacy gate's fixture rule).
+        if host.endswith(".internal"):
+            return False
         return True
     except Exception:
         return False
