@@ -277,7 +277,20 @@ def _render_method(spec, prefix, verb, path, path_item, op) -> tuple[str, str]:
 
 
 def main() -> None:
-    app, spec_path, prefix = sys.argv[1], Path(sys.argv[2]), sys.argv[3]
+    if len(sys.argv) < 3:
+        print(f"Usage: {sys.argv[0]} <app> <spec_path> [prefix] [auth_kw]", file=sys.stderr)
+        sys.exit(1)
+    app = sys.argv[1]
+    spec_path = Path(sys.argv[2]).resolve()
+    # Ensure spec_path is within the project directory (prevent path traversal)
+    project_root = Path(__file__).resolve().parent.parent
+    try:
+        spec_path.relative_to(project_root)
+    except ValueError:
+        raise ValueError(
+            f"spec_path must be within the project directory: {project_root}"
+        )
+    prefix = sys.argv[3] if len(sys.argv) > 3 else ""
     auth_kw = sys.argv[4] if len(sys.argv) > 4 else "api_key"
     text = spec_path.read_text(encoding="utf-8")
     spec = json.loads(text) if spec_path.suffix == ".json" else yaml.safe_load(text)
