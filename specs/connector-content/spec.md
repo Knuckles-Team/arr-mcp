@@ -63,3 +63,28 @@ The `arr-mcp` server serves its packaged skills, prompts and ontology to any cli
 | FR-002 | `CONN-ARR-MCP-CONNECTOR-CONTENT-R002` | [plan.md](plan.md) | T-002 | [test-spec.md](test-spec.md) |
 | FR-003 | `CONN-ARR-MCP-CONNECTOR-CONTENT-R001` | [plan.md](plan.md) | T-003 | [test-spec.md](test-spec.md) |
 | FR-004 | `CONN-ARR-MCP-CONNECTOR-CONTENT-R003` | [plan.md](plan.md) | T-002 | [test-spec.md](test-spec.md) |
+
+## Cross-connector use cases
+
+The arr-mcp connector's served record classes join with the classes other fleet connectors serve through the identities below. Each competency question joins a class this connector serves with a declared core class the fleet's queries read.
+
+### CQ-1 Which served suite app records do the fleet's application queries cover?
+
+- Join keys: the served suite app identity to the application catalog it rolls up onto.
+- OWL: :SuiteApp rdfs:subClassOf core:Application.
+- SHACL: every served suite app resolves to its declared core:Application parent.
+- UQL: SELECT ?x WHERE { ?x a arr:SuiteApp }.
+
+### CQ-2 Which served app instance records do the fleet's asset instance queries cover?
+
+- Join keys: the served app instance identity to the asset instance catalog it rolls up onto.
+- OWL: :AppInstance rdfs:subClassOf core:AssetInstance.
+- SHACL: every served app instance resolves to its declared core:AssetInstance parent.
+- UQL: SELECT ?x WHERE { ?x a arr:AppInstance }.
+
+### CQ-3 Which served library records do the fleet's media library queries cover?
+
+- Join keys: the served library identity to the media library catalog it rolls up onto.
+- OWL: :Library rdfs:subClassOf core:MediaLibrary.
+- SHACL: every served library resolves to its declared core:MediaLibrary parent.
+- UQL: SELECT ?x WHERE { ?x a arr:Library }.
