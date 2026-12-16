@@ -88,3 +88,5 @@ The arr-mcp connector's served record classes join with the classes other fleet 
 - OWL: :Library rdfs:subClassOf core:MediaLibrary.
 - SHACL: every served library resolves to its declared core:MediaLibrary parent.
 - UQL: SELECT ?x WHERE { ?x a arr:Library }.
+
+Cross-repo ID: PIPE-PAGES-R071 (pipelines' video hosting rule — the release-asset publication of CONN-ARR-MCP-CONNECTOR-CONTENT-R007; it resolves against pipelines' main when its hosting PR merges).
