@@ -108,3 +108,4 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. Order is pr
 - [ ] T102 [US1] CONN-ARR-MCP-CONNECTOR-CONTENT-R009 Media Librarian agent.
 - [ ] T103 [US1] CONN-ARR-MCP-CONNECTOR-CONTENT-R010 Media Request Manager agent.
 - [ ] T104 [US1] CONN-ARR-MCP-CONNECTOR-CONTENT-R011 Subtitle Curator agent.
+- [ ] T105 [US1] CONN-ARR-MCP-CONNECTOR-CONTENT-R012 The connector declares what it provides to the core.
