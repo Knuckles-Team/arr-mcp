@@ -102,3 +102,9 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. Order is pr
 - [ ] T096 [US1] CONN-ARR-MCP-CONNECTOR-CONTENT-R004.93 Regenerate the client and the served surface from the pinned per-app upstream specs so `POST /import-from-plex` and `POST /import-from-jellyfin` are served and the extraction artifacts stay out; bound test `tests/test_surface_contracts.py::test_untagged_import_operations_are_served` (planned).
 - [ ] T097 [US1] CONN-ARR-MCP-CONNECTOR-CONTENT-R004.94 Regenerate the client and the served surface from the pinned per-app upstream specs so the 30 method-mismatched bindings use the universe's methods; bound test `tests/test_surface_contracts.py::test_method_mismatches_are_reconciled` (planned).
 - [ ] T098 [US1] CONN-ARR-MCP-CONNECTOR-CONTENT-R005 Serve the surface through the package aggregator: keep the declaration module as the re-export, keep the served surface byte-identical and bind the differential test.
+- [ ] T099 [US1] CONN-ARR-MCP-CONNECTOR-CONTENT-R006 Arr Suite Operator agent.
+- [ ] T100 [US1] CONN-ARR-MCP-CONNECTOR-CONTENT-R007 Download Monitor agent.
+- [ ] T101 [US1] CONN-ARR-MCP-CONNECTOR-CONTENT-R008 Indexer Maintainer agent.
+- [ ] T102 [US1] CONN-ARR-MCP-CONNECTOR-CONTENT-R009 Media Librarian agent.
+- [ ] T103 [US1] CONN-ARR-MCP-CONNECTOR-CONTENT-R010 Media Request Manager agent.
+- [ ] T104 [US1] CONN-ARR-MCP-CONNECTOR-CONTENT-R011 Subtitle Curator agent.

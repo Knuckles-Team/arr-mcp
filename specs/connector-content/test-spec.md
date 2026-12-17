@@ -6,6 +6,12 @@ Governing spec: [spec.md](spec.md).
 |---|---|---|---|
 | T-001 | `CONN-ARR-MCP-CONNECTOR-CONTENT-R001` | `tests/test_default_content_surfaces.py` | The listings include the packaged skills, ontology and prompts. |
 | T-002 | `CONN-ARR-MCP-CONNECTOR-CONTENT-R003` | `tests/test_pack_extends_core.py` | No core term is redeclared and no retired IRI base remains. |
+| T-003 | `CONN-ARR-MCP-CONNECTOR-CONTENT-R006` | `tests/test_agent_rows.py` | The prompt `arr_operator` has exactly one row and the row names only tools the prompt holds. |
+| T-004 | `CONN-ARR-MCP-CONNECTOR-CONTENT-R007` | `tests/test_agent_rows.py` | The prompt `download_monitor` has exactly one row and the row names only tools the prompt holds. |
+| T-005 | `CONN-ARR-MCP-CONNECTOR-CONTENT-R008` | `tests/test_agent_rows.py` | The prompt `indexer_maintainer` has exactly one row and the row names only tools the prompt holds. |
+| T-006 | `CONN-ARR-MCP-CONNECTOR-CONTENT-R009` | `tests/test_agent_rows.py` | The prompt `media_librarian` has exactly one row and the row names only tools the prompt holds. |
+| T-007 | `CONN-ARR-MCP-CONNECTOR-CONTENT-R010` | `tests/test_agent_rows.py` | The prompt `request_manager` has exactly one row and the row names only tools the prompt holds. |
+| T-008 | `CONN-ARR-MCP-CONNECTOR-CONTENT-R011` | `tests/test_agent_rows.py` | The prompt `subtitle_curator` has exactly one row and the row names only tools the prompt holds. |
 
 ## Rows awaiting bound tests
 - `CONN-ARR-MCP-CONNECTOR-CONTENT-R002`: proof `tests/test_ontology_parent_link.py::test_episode_has_no_duplicate_class_iri_with_core`. Expected: The packaged ontology declares no `:Episode` class and no class outside the arr namespace. Refusal: A connector ontology that redeclares the core :Episode IRI fails the duplicate check..

@@ -42,6 +42,12 @@ The `arr-mcp` server serves its packaged skills, prompts and ontology to any cli
 - **FR-002**: The connector ontology redeclares no core class. Rows: `CONN-ARR-MCP-CONNECTOR-CONTENT-R002`.
 - **FR-003**: Default content. Rows: `CONN-ARR-MCP-CONNECTOR-CONTENT-R001`.
 - **FR-004**: Pack extends only the core ontology. Rows: `CONN-ARR-MCP-CONNECTOR-CONTENT-R003`.
+- **FR-005**: Arr Suite Operator agent. Rows: `CONN-ARR-MCP-CONNECTOR-CONTENT-R006`.
+- **FR-006**: Download Monitor agent. Rows: `CONN-ARR-MCP-CONNECTOR-CONTENT-R007`.
+- **FR-007**: Indexer Maintainer agent. Rows: `CONN-ARR-MCP-CONNECTOR-CONTENT-R008`.
+- **FR-008**: Media Librarian agent. Rows: `CONN-ARR-MCP-CONNECTOR-CONTENT-R009`.
+- **FR-009**: Media Request Manager agent. Rows: `CONN-ARR-MCP-CONNECTOR-CONTENT-R010`.
+- **FR-010**: Subtitle Curator agent. Rows: `CONN-ARR-MCP-CONNECTOR-CONTENT-R011`.
 
 ## Success Criteria
 
@@ -49,6 +55,12 @@ The `arr-mcp` server serves its packaged skills, prompts and ontology to any cli
 - **SC-002**: The connector ontology redeclares no core class. Rows: `CONN-ARR-MCP-CONNECTOR-CONTENT-R002`.
 - **SC-003**: `resources/list` includes `skill://` and `ontology://`; `prompts/list` includes each packaged prompt. Rows: `CONN-ARR-MCP-CONNECTOR-CONTENT-R001`.
 - **SC-004**: No pack term redeclares a core term and no retired IRI base remains. Rows: `CONN-ARR-MCP-CONNECTOR-CONTENT-R003`.
+- **SC-005**: The prompt `arr_operator` is named by exactly one row that states its outcome, tools, changes, approvals and refusals. Rows: `CONN-ARR-MCP-CONNECTOR-CONTENT-R006`.
+- **SC-006**: The prompt `download_monitor` is named by exactly one row that states its outcome, tools, changes, approvals and refusals. Rows: `CONN-ARR-MCP-CONNECTOR-CONTENT-R007`.
+- **SC-007**: The prompt `indexer_maintainer` is named by exactly one row that states its outcome, tools, changes, approvals and refusals. Rows: `CONN-ARR-MCP-CONNECTOR-CONTENT-R008`.
+- **SC-008**: The prompt `media_librarian` is named by exactly one row that states its outcome, tools, changes, approvals and refusals. Rows: `CONN-ARR-MCP-CONNECTOR-CONTENT-R009`.
+- **SC-009**: The prompt `request_manager` is named by exactly one row that states its outcome, tools, changes, approvals and refusals. Rows: `CONN-ARR-MCP-CONNECTOR-CONTENT-R010`.
+- **SC-010**: The prompt `subtitle_curator` is named by exactly one row that states its outcome, tools, changes, approvals and refusals. Rows: `CONN-ARR-MCP-CONNECTOR-CONTENT-R011`.
 
 ## Assumptions
 
@@ -63,6 +75,12 @@ The `arr-mcp` server serves its packaged skills, prompts and ontology to any cli
 | FR-002 | `CONN-ARR-MCP-CONNECTOR-CONTENT-R002` | [plan.md](plan.md) | T-002 | [test-spec.md](test-spec.md) |
 | FR-003 | `CONN-ARR-MCP-CONNECTOR-CONTENT-R001` | [plan.md](plan.md) | T-003 | [test-spec.md](test-spec.md) |
 | FR-004 | `CONN-ARR-MCP-CONNECTOR-CONTENT-R003` | [plan.md](plan.md) | T-002 | [test-spec.md](test-spec.md) |
+| FR-005 | `CONN-ARR-MCP-CONNECTOR-CONTENT-R006` | [plan.md](plan.md) | T-003 | [test-spec.md](test-spec.md) |
+| FR-006 | `CONN-ARR-MCP-CONNECTOR-CONTENT-R007` | [plan.md](plan.md) | T-004 | [test-spec.md](test-spec.md) |
+| FR-007 | `CONN-ARR-MCP-CONNECTOR-CONTENT-R008` | [plan.md](plan.md) | T-005 | [test-spec.md](test-spec.md) |
+| FR-008 | `CONN-ARR-MCP-CONNECTOR-CONTENT-R009` | [plan.md](plan.md) | T-006 | [test-spec.md](test-spec.md) |
+| FR-009 | `CONN-ARR-MCP-CONNECTOR-CONTENT-R010` | [plan.md](plan.md) | T-007 | [test-spec.md](test-spec.md) |
+| FR-010 | `CONN-ARR-MCP-CONNECTOR-CONTENT-R011` | [plan.md](plan.md) | T-008 | [test-spec.md](test-spec.md) |
 
 ## Cross-connector use cases
 
