@@ -25807,4 +25807,8 @@ ROLES = (
 #: (overwrites, deletes, sends, runs code or changes access); served as the tool's annotations.
 EFFECTS = {
     "arr_ingest_library": "write",
+    "radarr_add_movie": "write",
+    "radarr_lookup_movie": "read",
+    "sonarr_add_series": "write",
+    "sonarr_lookup_series": "read",
 }
