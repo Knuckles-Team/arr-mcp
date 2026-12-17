@@ -66,3 +66,17 @@ The package installs two console scripts:
 
 `arr-agent` connects to the MCP server over the Agent Control Protocol and drives the
 for the agent environment variables and the combined Compose stack.
+
+## Choosing which tools are exposed
+
+The set of tools a client sees can be narrowed at runtime so the model's context
+is not filled with tools it does not need. The shared SDK reads the same
+allow and deny lists from several places:
+
+- Command-line flags: `--tools` / `--toolsets` and `--disabled-tools` / `--disabled-toolsets`.
+- Environment variables: `MCP_ENABLED_TOOLS`, `MCP_DISABLED_TOOLS`, `MCP_ENABLED_TAGS`, `MCP_DISABLED_TAGS` (comma-separated).
+- HTTP request headers: `x-mcp-enabled-tools`, `x-mcp-disabled-tools`, `x-mcp-enabled-tags`, `x-mcp-disabled-tags`.
+- HTTP query parameters on the connection URL: `?tools=tool1,tool2` and `?tags=tag1`.
+
+Per-domain `*TOOL` switches (for example `SONARRTOOL=false`) remove a whole tool
+domain; the full list is in `.env.example`.
