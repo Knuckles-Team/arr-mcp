@@ -17,3 +17,4 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. Order is pr
 - [x] T011 [US2] CONN-ARR-MCP-SUITE-R011 Provisioning workflows proven live are contracts.
 - [x] T012 [US1] CONN-ARR-MCP-SUITE-R012 Settings reads never return secret values.
 - [x] T013 [US2] CONN-ARR-MCP-SUITE-R013 The whole surface is declared.
+- [ ] T014 [US1] CONN-ARR-MCP-SUITE-R014 Every hand-written tool states its effect: read, write or destructive.
