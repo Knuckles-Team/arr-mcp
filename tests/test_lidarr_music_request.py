@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import httpx
@@ -399,3 +400,131 @@ def test_request_is_idempotent_monitors_one_album_and_checks_sources(
         )
     assert unknown.value.reason == "ALBUM_UNKNOWN"
     assert unknown_writes == []
+
+
+def _progress_routes(albums: list, queue: list, history: list, trackfiles: list) -> Any:
+    """A read-only progress handler: the four joined reads, nothing else."""
+    routes = {
+        "/api/v1/album": albums,
+        "/api/v1/queue": queue,
+        "/api/v1/history": history,
+        "/api/v1/trackfile": trackfiles,
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.method == "GET", (
+            f"read-only tool wrote: {request.method} {request.url.path}"
+        )
+        path = request.url.path
+        assert path in routes, f"unexpected path {path}"
+        return httpx.Response(200, json=routes[path])
+
+    return handler
+
+
+def _progress_album(album_id: int, **overrides: Any) -> dict:
+    album = {
+        "id": album_id,
+        "foreignAlbumId": f"album-mbid-{album_id}",
+        "title": f"Example Album {album_id}",
+        "monitored": True,
+        "statistics": {"trackFileCount": 0, "trackCount": 10},
+    }
+    album.update(overrides)
+    return album
+
+
+def _queue_record(album_id: int, state: str, added: str, **overrides: Any) -> dict:
+    record = {
+        "id": album_id * 10,
+        "albumId": album_id,
+        "trackedDownloadState": state,
+        "added": added,
+        "title": f"Example Album {album_id}",
+        "size": 100,
+        "sizeleft": 100,
+    }
+    record.update(overrides)
+    return record
+
+
+# spec: CONN-ARR-MCP-SUITE-R018
+def test_progress_gives_one_state_per_album() -> None:
+    now = datetime.now(timezone.utc)
+    recent = (now - timedelta(hours=1)).isoformat()
+    stalled_added = (now - timedelta(days=10)).isoformat()
+
+    albums = [
+        _progress_album(31),
+        _progress_album(32, lastSearchTime="2026-12-10T00:00:00Z"),
+        _progress_album(33),
+        _progress_album(34),
+        _progress_album(35, statistics={"trackFileCount": 3, "trackCount": 3}),
+        _progress_album(36),
+        _progress_album(37),
+    ]
+    queue = [
+        _queue_record(
+            33,
+            "downloading",
+            recent,
+            size=100,
+            sizeleft=42,
+            estimatedCompletionTime="2026-12-18T12:00:00Z",
+        ),
+        _queue_record(34, "importing", recent),
+        _queue_record(37, "downloading", stalled_added),
+    ]
+    history = [
+        {
+            "id": 91,
+            "albumId": 36,
+            "eventType": "downloadFailed",
+            "date": "2026-12-01T00:00:00Z",
+            "data": {"message": "the download client refused the grab"},
+        },
+    ]
+    trackfiles = [
+        {"id": 51, "albumId": 35},
+        {"id": 52, "albumId": 35},
+        {"id": 53, "albumId": 35},
+    ]
+    api = _api(_progress_routes(albums, queue, history, trackfiles))
+    out = api.get_album_progress([31, 32, 33, 34, 35, 36, 37])
+
+    assert len(out["albums"]) == 7
+    states = {entry["albumId"]: entry["state"] for entry in out["albums"]}
+    assert len(states) == 7  # exactly one state per album id
+    assert states == {
+        31: "requested",
+        32: "searching",
+        33: "downloading",
+        34: "importing",
+        35: "imported",
+        36: "failed",
+        37: "stalled",
+    }
+    by_id = {entry["albumId"]: entry for entry in out["albums"]}
+    assert by_id[33]["percent"] == 58
+    assert by_id[33]["estimatedTime"] == "2026-12-18T12:00:00Z"
+    assert by_id[35]["fileCount"] == 3
+    assert by_id[35]["trackCount"] == 3
+    assert by_id[36]["reason"] == "the download client refused the grab"
+    assert "stall limit" in by_id[37]["reason"]
+
+    # The same inputs and the same server state give the same result, so an
+    # agent can poll it.
+    again = api.get_album_progress([31, 32, 33, 34, 35, 36, 37])
+    assert {entry["albumId"]: entry["state"] for entry in again["albums"]} == states
+
+    # The stall limit is an argument with a default: a tight limit stalls a
+    # recent record too.
+    tight = api.get_album_progress([33], stall_limit=0.5)
+    assert tight["albums"][0]["state"] == "stalled"
+
+    with pytest.raises(RefusalError) as empty:
+        api.get_album_progress([])
+    assert empty.value.reason == "ALBUM_LIST_EMPTY"
+    with pytest.raises(RefusalError) as unknown:
+        api.get_album_progress([31, 99])
+    assert unknown.value.reason == "ALBUM_UNKNOWN"

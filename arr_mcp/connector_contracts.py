@@ -1245,8 +1245,29 @@ CONTRACTS = (
                     ),
                 ),
             ),
+            ToolStep(
+                "lidarr_get_album_progress",
+                params=("albumIds", "stall_limit"),
+                result=("albums",),
+                refusals=(
+                    Refusal(
+                        "ACCESS_DENIED", "the credential lacks access to the operation"
+                    ),
+                    Refusal(
+                        "INVALID_ARGUMENT", "the upstream system rejects the input"
+                    ),
+                    Refusal(
+                        "ALBUM_LIST_EMPTY",
+                        "at least one album id is required to report its progress",
+                    ),
+                    Refusal(
+                        "ALBUM_UNKNOWN",
+                        "the music manager knows no album with that id",
+                    ),
+                ),
+            ),
         ),
-        description="Read whether music can be requested, resolve a wanted song and request one album.",
+        description="Read whether music can be requested, resolve a wanted song, request one album and report its progress.",
     ),
     ToolUseContract(
         "prowlarr-fix-failing-indexer",
@@ -22359,6 +22380,7 @@ LINKS = (
             "lidarr_get_acquisition_readiness",
             "lidarr_resolve_song",
             "lidarr_request_album",
+            "lidarr_get_album_progress",
         ),
         prompts=("arr_operator", "media_librarian"),
         skills=("arr-music-library",),

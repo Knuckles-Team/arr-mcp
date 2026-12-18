@@ -21,6 +21,7 @@ from arr_mcp.api._security import (
     send_request,
     validate_base_url,
 )
+from arr_mcp.lidarr_progress import DEFAULT_STALL_LIMIT_HOURS, album_state
 from arr_mcp.lidarr_rank import pick_artist, rank_song_candidates
 
 
@@ -2295,4 +2296,72 @@ class Api:
             "state": "requested",
             "changed": True,
             "artistAdded": artist_added,
+        }
+
+    def get_album_progress(
+        self, albumIds: list, stall_limit: float = DEFAULT_STALL_LIMIT_HOURS
+    ) -> dict[str, Any]:
+        """Join the queue, the history and the track files into one state per album.
+
+        Read-only: for a list of album ids it reports exactly one of
+        ``requested``, ``searching``, ``downloading`` (with percent and
+        estimated time), ``importing``, ``imported`` (with the file count
+        against the track count), ``failed`` (with the failure reason of the
+        latest history event) or ``stalled`` (queued with no progress past
+        the stall limit, an argument with a default) for each album, so an
+        agent can poll until every album is imported or failed. Refuses
+        ``ALBUM_LIST_EMPTY`` for an empty list and ``ALBUM_UNKNOWN`` for an
+        id the manager does not know.
+        """
+        ids: list[int] = []
+        for value in albumIds or []:
+            try:
+                ids.append(int(value))
+            except (TypeError, ValueError):
+                continue
+        if not ids:
+            raise RefusalError(
+                "ALBUM_LIST_EMPTY",
+                "at least one album id is required to report its progress",
+            )
+
+        albums = _items(self.get_album(albumIds=ids))
+        found: dict[int, dict] = {}
+        for album in albums:
+            if isinstance(album, dict) and isinstance(album.get("id"), int):
+                found[album["id"]] = album
+        missing = [album_id for album_id in ids if album_id not in found]
+        if missing:
+            raise RefusalError(
+                "ALBUM_UNKNOWN",
+                "the music manager knows no album with id "
+                + ", ".join(str(album_id) for album_id in missing),
+            )
+
+        queue_by_album: dict[int, list] = {}
+        for record in _items(self.get_queue()):
+            if isinstance(record, dict) and isinstance(record.get("albumId"), int):
+                queue_by_album.setdefault(record["albumId"], []).append(record)
+        history_by_album: dict[int, list] = {}
+        for record in _items(self.get_history()):
+            if isinstance(record, dict) and isinstance(record.get("albumId"), int):
+                history_by_album.setdefault(record["albumId"], []).append(record)
+        files_by_album: dict[int, int] = {}
+        for record in _items(self.get_trackfile(albumId=ids)):
+            if isinstance(record, dict) and isinstance(record.get("albumId"), int):
+                files_by_album[record["albumId"]] = (
+                    files_by_album.get(record["albumId"], 0) + 1
+                )
+
+        return {
+            "albums": [
+                album_state(
+                    found[album_id],
+                    queue_by_album.get(album_id, []),
+                    history_by_album.get(album_id, []),
+                    files_by_album.get(album_id, 0),
+                    stall_limit=stall_limit,
+                )
+                for album_id in ids
+            ]
         }

@@ -20,7 +20,7 @@ Governing spec: [spec.md](spec.md).
 | T-014 | `CONN-ARR-MCP-SUITE-R015` | `tests/test_lidarr_music_request.py::test_readiness_reports_each_missing_source` | Each missing source is named and the verdict is ready only when all exist. |
 | T-015 | `CONN-ARR-MCP-SUITE-R016` | `tests/test_lidarr_music_request.py::test_resolve_prefers_studio_albums_and_reports_ties` | Studio albums rank first, ties are ambiguous and a different artist never qualifies. |
 | T-016 | `CONN-ARR-MCP-SUITE-R017` | `tests/test_lidarr_music_request.py::test_request_is_idempotent_monitors_one_album_and_checks_sources` | The artist is added unmonitored, one album is monitored, one search is queued, a repeat adds nothing, unready sources refuse. |
-| T-017 | `CONN-ARR-MCP-SUITE-R018` | `tests/test_lidarr_music_request.py::test_progress_gives_one_state_per_album` (planned) | Every album gets exactly one of the seven states. |
+| T-017 | `CONN-ARR-MCP-SUITE-R018` | `tests/test_lidarr_music_request.py::test_progress_gives_one_state_per_album` | Every album gets exactly one of the seven states. |
 
 ## Failure modes
 
