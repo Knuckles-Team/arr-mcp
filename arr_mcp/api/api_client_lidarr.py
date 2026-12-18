@@ -2100,6 +2100,11 @@ class Api:
             "reasons": reasons,
         }
 
+    # Row: CONN-ARR-MCP-SUITE-R015 — the read-only declaration is explicit:
+    # the composite sends GET lookups only, so the served tool takes its
+    # read-only annotation from this declared verb.
+    get_acquisition_readiness.__http_method__ = "GET"
+
     def resolve_song(
         self,
         title: str,
@@ -2163,6 +2168,15 @@ class Api:
             margin=margin,
         )
 
+    # Row: CONN-ARR-MCP-SUITE-R016 — the read-only declaration is explicit:
+    # the composite sends GET lookups only, so the served tool takes its
+    # read-only annotation from this declared verb.
+    resolve_song.__http_method__ = "GET"
+
+    # Row: CONN-ARR-MCP-SUITE-R017 — the destructive declaration is explicit:
+    # the composite writes (adds the artist, monitors the album, queues its
+    # search), so it declares the destructive effect the SDK gates behind
+    # the caller's confirmation.
     @destructive_operation
     def request_album(
         self, foreignAlbumId: str, dryRun: bool = False
@@ -2365,3 +2379,8 @@ class Api:
                 for album_id in ids
             ]
         }
+
+    # Row: CONN-ARR-MCP-SUITE-R018 — the read-only declaration is explicit:
+    # the composite sends GET lookups only, so the served tool takes its
+    # read-only annotation from this declared verb.
+    get_album_progress.__http_method__ = "GET"
