@@ -140,3 +140,10 @@ The arr-mcp connector's served record classes join with the classes other fleet 
 - OWL: :QueueItem rdfs:subClassOf core:DownloadTransfer.
 - SHACL: every queue record resolves to its declared core:DownloadTransfer parent.
 - UQL: SELECT ?x WHERE { ?x a arr:QueueItem }.
+
+### CQ-4 Which wanted songs resolve to which albums, and what is the request progress of each album?
+
+- Join keys: the wanted track identity to the album that holds it, and the album identity to the queue record that carries its request.
+- OWL: :QueueItem rdfs:subClassOf core:DownloadTransfer; arr:holdsMediaClass names core:MusicAlbum as the media class of the music library, and arr:routesMediaClass names core:MusicTrack and core:MusicAlbum on the music routing rules.
+- SHACL: every queue record resolves to its declared core:DownloadTransfer parent, and each of the four steps of the lidarr-music-request contract (lidarr_get_acquisition_readiness, lidarr_resolve_song, lidarr_request_album, lidarr_get_album_progress) resolves through arr:callsTool to one served arr:ConnectorTool.
+- UQL: SELECT ?song ?album ?queue WHERE { ?song a core:MusicTrack . ?album a core:MusicAlbum . ?queue a arr:QueueItem }.
