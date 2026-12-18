@@ -3,7 +3,8 @@ name: arr-music-library
 skill_type: skill
 description: >-
   Manage the Lidarr music library through arr-mcp: add an artist and search for their
-  albums, search for missing albums, read artists, albums and the queue. Use for music.
+  albums, search for missing albums, request one album from a wanted song, report
+  album progress, read artists, albums and the queue. Use for music.
   Do NOT use for movies, TV, books or indexers.
 license: MIT
 tags: [arr, media-automation, mcp, lidarr]
@@ -43,6 +44,15 @@ List monitored albums with no files and start one album search.
 1. `lidarr_get_wanted_missing` (`monitored` = true, `pageSize` = 50) — Collect album ids.
 2. `lidarr_post_command` (`data` = {"name": "AlbumSearch", "albumIds": [<ids from step1>]}) — One command per batch.
 3. `lidarr_get_queue` (`page` = 1) — Confirm grabs.
+
+### Request music: readiness, song resolution, one album, progress (`lidarr-music-request`)
+
+Read whether music can be acquired, resolve a wanted song to candidate albums, request one album and report its progress.
+
+1. `lidarr_get_acquisition_readiness` — The verdict plus each missing part: root folders, quality profiles, metadata profiles, enabled indexers, enabled download clients and the operator defaults `LIDARR_DEFAULT_ROOT_FOLDER`, `LIDARR_DEFAULT_QUALITY_PROFILE` and `LIDARR_DEFAULT_METADATA_PROFILE`. Stop unless the verdict is `ready`.
+2. `lidarr_resolve_song` (`title`, `artist`, optional `version`) — Ranked candidates: `resolved` names the album, `ambiguous` never picks one (ask the operator), `not_found` stops.
+3. `lidarr_request_album` (`foreignAlbumId` from step 2, `dryRun` = true first) — Destructive: preview with `dryRun` = true, then run it once the operator confirms; it monitors only the chosen album and queues its search, and an already monitored or already filed album changes nothing.
+4. `lidarr_get_album_progress` (`albumIds` = the requested ids, optional `stall_limit`) — Poll one state per album (`requested`, `searching`, `downloading`, `importing`, `imported`, `failed`, `stalled`) until every album is `imported` or `failed`.
 
 ## Guardrails
 
