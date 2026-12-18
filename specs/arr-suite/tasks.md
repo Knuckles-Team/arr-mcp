@@ -17,3 +17,7 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. Order is pr
 - [x] T011 [US2] CONN-ARR-MCP-SUITE-R011 Provisioning workflows proven live are contracts.
 - [x] T012 [US1] CONN-ARR-MCP-SUITE-R012 Settings reads never return secret values.
 - [x] T013 [US2] CONN-ARR-MCP-SUITE-R013 The whole surface is declared.
+- [ ] T014 [US4] CONN-ARR-MCP-SUITE-R015 Lidarr acquisition readiness is read, not assumed.
+- [ ] T015 [US4] CONN-ARR-MCP-SUITE-R016 Resolve a wanted song to candidate albums.
+- [ ] T016 [US4] CONN-ARR-MCP-SUITE-R017 Request one album, idempotently and without deletion.
+- [ ] T017 [US4] CONN-ARR-MCP-SUITE-R018 Album progress joins queue, history and files.
