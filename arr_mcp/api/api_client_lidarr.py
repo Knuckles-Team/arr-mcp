@@ -6,6 +6,9 @@ This module provides a class to interact with the Lidarr API for managing music 
 
 from typing import Any
 
+import httpx
+from scion_sdk.config import setting
+from scion_sdk.exceptions import RefusalError
 from scion_sdk.tls.profile import ResolvedTLSProfile
 from scion_sdk.tls.resolve import resolve_tls_profile
 
@@ -17,6 +20,19 @@ from arr_mcp.api._security import (
     send_request,
     validate_base_url,
 )
+
+
+def _items(payload: Any) -> list:
+    """One list out of the shapes the client returns: a list, ``{"result": [...]}``
+    or a paging resource with ``records``."""
+    if isinstance(payload, list):
+        return payload
+    if isinstance(payload, dict):
+        for key in ("result", "records"):
+            value = payload.get(key)
+            if isinstance(value, list):
+                return value
+    return []
 
 
 class Api:
@@ -1962,3 +1978,113 @@ class Api:
         return self._request(
             "GET", f"/api/v1/log/file/update/{filename}", params=params, data=None
         )
+
+    # --- Music request composites (CONN-ARR-MCP-SUITE-R015 to R018) ---------
+
+    def get_acquisition_readiness(self) -> dict[str, Any]:
+        """Read every part a music request needs and verdict it.
+
+        Reports the root folders, the quality profiles, the metadata profiles,
+        the enabled indexers and the enabled download clients of the music
+        manager, the operator's configured defaults
+        (``LIDARR_DEFAULT_ROOT_FOLDER``, ``LIDARR_DEFAULT_QUALITY_PROFILE`` and
+        ``LIDARR_DEFAULT_METADATA_PROFILE``) and a verdict ``ready`` or the
+        list of reasons it is not. An unreachable manager is the typed refusal
+        ``LIDARR_UNREACHABLE``; nothing here is written.
+        """
+        try:
+            root_folders = _items(self.get_rootfolder())
+            quality_profiles = _items(self.get_qualityprofile())
+            metadata_profiles = _items(self.get_metadataprofile())
+            indexers = _items(self.get_indexer())
+            download_clients = _items(self.get_downloadclient())
+        except httpx.HTTPError as exc:
+            raise RefusalError(
+                "LIDARR_UNREACHABLE",
+                f"the music manager could not be reached: {exc}",
+            ) from exc
+
+        enabled_indexers = [
+            item
+            for item in indexers
+            if isinstance(item, dict)
+            and any(
+                item.get(flag) is True
+                for flag in (
+                    "enableAutomaticSearch",
+                    "enableRss",
+                    "enableInteractiveSearch",
+                )
+            )
+        ]
+        enabled_clients = [
+            item
+            for item in download_clients
+            if isinstance(item, dict) and item.get("enable") is True
+        ]
+        reasons: list[dict[str, str]] = []
+        for part, served, code, message in (
+            (
+                "root folders",
+                root_folders,
+                "no-root-folders",
+                "the manager has no root folder",
+            ),
+            (
+                "quality profiles",
+                quality_profiles,
+                "no-quality-profiles",
+                "the manager has no quality profile",
+            ),
+            (
+                "metadata profiles",
+                metadata_profiles,
+                "no-metadata-profiles",
+                "the manager has no metadata profile",
+            ),
+            (
+                "indexers",
+                enabled_indexers,
+                "no-indexers",
+                "the manager has no enabled indexer",
+            ),
+            (
+                "download clients",
+                enabled_clients,
+                "no-download-clients",
+                "the manager has no enabled download client",
+            ),
+        ):
+            if not served:
+                reasons.append({"code": code, "part": part, "message": message})
+
+        return {
+            "rootFolders": [
+                item.get("path") for item in root_folders if isinstance(item, dict)
+            ],
+            "qualityProfiles": [
+                {"id": item.get("id"), "name": item.get("name")}
+                for item in quality_profiles
+                if isinstance(item, dict)
+            ],
+            "metadataProfiles": [
+                {"id": item.get("id"), "name": item.get("name")}
+                for item in metadata_profiles
+                if isinstance(item, dict)
+            ],
+            "indexers": [
+                {"id": item.get("id"), "name": item.get("name")}
+                for item in enabled_indexers
+            ],
+            "downloadClients": [
+                {"id": item.get("id"), "name": item.get("name")}
+                for item in enabled_clients
+            ],
+            "defaults": {
+                "rootFolder": setting("LIDARR_DEFAULT_ROOT_FOLDER") or None,
+                "qualityProfile": setting("LIDARR_DEFAULT_QUALITY_PROFILE") or None,
+                "metadataProfile": setting("LIDARR_DEFAULT_METADATA_PROFILE") or None,
+            },
+            "verdict": "ready" if not reasons else "not_ready",
+            "reasons": reasons,
+        }

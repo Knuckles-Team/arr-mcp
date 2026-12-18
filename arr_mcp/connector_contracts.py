@@ -1169,6 +1169,29 @@ CONTRACTS = (
         description="List monitored albums with no files and start one album search.",
     ),
     ToolUseContract(
+        "lidarr-music-request",
+        (
+            ToolStep(
+                "lidarr_get_acquisition_readiness",
+                params=(),
+                result=("result",),
+                refusals=(
+                    Refusal(
+                        "ACCESS_DENIED", "the credential lacks access to the operation"
+                    ),
+                    Refusal(
+                        "INVALID_ARGUMENT", "the upstream system rejects the input"
+                    ),
+                    Refusal(
+                        "LIDARR_UNREACHABLE",
+                        "the music manager could not be reached",
+                    ),
+                ),
+            ),
+        ),
+        description="Read whether music can be requested: the sources, the operator defaults and the verdict.",
+    ),
+    ToolUseContract(
         "prowlarr-fix-failing-indexer",
         (
             ToolStep(
@@ -22270,6 +22293,12 @@ LINKS = (
             "lidarr_get_rootfolder",
             "lidarr_post_artist",
         ),
+        prompts=("arr_operator", "media_librarian"),
+        skills=("arr-music-library",),
+    ),
+    SurfaceLink(
+        "lidarr-music-request",
+        tools=("lidarr_get_acquisition_readiness",),
         prompts=("arr_operator", "media_librarian"),
         skills=("arr-music-library",),
     ),
