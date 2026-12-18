@@ -6,12 +6,14 @@ Mocked HTTP only: every test builds the Lidarr client with an
 
 from __future__ import annotations
 
+import json
 import os
 from typing import Any
 
 import httpx
 import pytest
 from scion_sdk.exceptions import RefusalError
+from scion_sdk.mcp.destructive import is_declared_destructive
 
 from arr_mcp.api.api_client_lidarr import Api as LidarrApi
 
@@ -20,9 +22,7 @@ BASE = "http://arr.test:8989"
 
 def _api(handler: Any) -> LidarrApi:
     api = LidarrApi(base_url=BASE, token=os.environ.get("TEST_ARR_KEY", "test"))
-    api._session = httpx.Client(
-        base_url=BASE, transport=httpx.MockTransport(handler)
-    )
+    api._session = httpx.Client(base_url=BASE, transport=httpx.MockTransport(handler))
     return api
 
 
@@ -37,15 +37,27 @@ def _readiness_routes(
 ) -> Any:
     """A read-only readiness handler; any other method or path fails the test."""
     routes = {
-        "/api/v1/rootfolder": root_folders if root_folders is not None else [{"id": 1, "path": "/music"}],
-        "/api/v1/qualityprofile": quality_profiles if quality_profiles is not None else [{"id": 1, "name": "MP3-320"}],
-        "/api/v1/metadataprofile": metadata_profiles if metadata_profiles is not None else [{"id": 1, "name": "Standard"}],
-        "/api/v1/indexer": indexers if indexers is not None else [{"id": 1, "name": "one-indexer", "enableAutomaticSearch": True}],
-        "/api/v1/downloadclient": download_clients if download_clients is not None else [{"id": 1, "name": "one-client", "enable": True}],
+        "/api/v1/rootfolder": root_folders
+        if root_folders is not None
+        else [{"id": 1, "path": "/music"}],
+        "/api/v1/qualityprofile": quality_profiles
+        if quality_profiles is not None
+        else [{"id": 1, "name": "MP3-320"}],
+        "/api/v1/metadataprofile": metadata_profiles
+        if metadata_profiles is not None
+        else [{"id": 1, "name": "Standard"}],
+        "/api/v1/indexer": indexers
+        if indexers is not None
+        else [{"id": 1, "name": "one-indexer", "enableAutomaticSearch": True}],
+        "/api/v1/downloadclient": download_clients
+        if download_clients is not None
+        else [{"id": 1, "name": "one-client", "enable": True}],
     }
 
     def handler(request: httpx.Request) -> httpx.Response:
-        assert request.method in (methods or {"GET"}), f"read-only tool wrote: {request.method} {request.url.path}"
+        assert request.method in (methods or {"GET"}), (
+            f"read-only tool wrote: {request.method} {request.url.path}"
+        )
         path = request.url.path
         assert path in routes, f"unexpected path {path}"
         return httpx.Response(200, json=routes[path])
@@ -78,7 +90,15 @@ def test_readiness_reports_each_missing_source(monkeypatch: pytest.MonkeyPatch) 
             root_folders=[],
             quality_profiles=[],
             metadata_profiles=[],
-            indexers=[{"id": 2, "name": "off-indexer", "enableAutomaticSearch": False, "enableRss": False, "enableInteractiveSearch": False}],
+            indexers=[
+                {
+                    "id": 2,
+                    "name": "off-indexer",
+                    "enableAutomaticSearch": False,
+                    "enableRss": False,
+                    "enableInteractiveSearch": False,
+                }
+            ],
             download_clients=[{"id": 2, "name": "off-client", "enable": False}],
         )
     ).get_acquisition_readiness()
@@ -133,7 +153,14 @@ def _resolve_routes(albums: list, *, tracks_of: dict[int, list] | None = None) -
     return handler
 
 
-def _album(album_id: int, foreign: str, title: str, album_type: str, *, artist: str = "Example Artist") -> dict:
+def _album(
+    album_id: int,
+    foreign: str,
+    title: str,
+    album_type: str,
+    *,
+    artist: str = "Example Artist",
+) -> dict:
     return {
         "id": album_id,
         "foreignAlbumId": foreign,
@@ -204,3 +231,171 @@ def test_resolve_prefers_studio_albums_and_reports_ties() -> None:
     with pytest.raises(RefusalError) as artist_missing:
         _api(_resolve_routes(albums)).resolve_song("Example Song", "  ")
     assert artist_missing.value.reason == "ARTIST_REQUIRED"
+
+
+def _request_routes(
+    albums: list,
+    *,
+    artist_exists: bool = True,
+    writes: list | None = None,
+    indexers: list | None = None,
+) -> Any:
+    """A request handler: the readiness reads, the album and artist reads and
+    every write recorded in order."""
+    writes = writes if writes is not None else []
+    readiness = {
+        "/api/v1/rootfolder": [{"id": 1, "path": "/music"}],
+        "/api/v1/qualityprofile": [{"id": 1, "name": "MP3-320"}],
+        "/api/v1/metadataprofile": [{"id": 2, "name": "Standard"}],
+        "/api/v1/indexer": indexers
+        if indexers is not None
+        else [{"id": 1, "name": "one-indexer", "enableAutomaticSearch": True}],
+        "/api/v1/downloadclient": [{"id": 1, "name": "one-client", "enable": True}],
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if request.method == "GET":
+            if path in readiness:
+                return httpx.Response(200, json=readiness[path])
+            if path == "/api/v1/album":
+                return httpx.Response(200, json=albums)
+            if path == "/api/v1/artist/41":
+                if artist_exists:
+                    return httpx.Response(
+                        200,
+                        json={
+                            "id": 41,
+                            "artistName": "Example Artist",
+                            "monitored": False,
+                        },
+                    )
+                return httpx.Response(404, json={"message": "artist not found"})
+            raise AssertionError(f"unexpected read {path}")
+        body = json.loads(request.content) if request.content else None
+        writes.append((request.method, path, body))
+        if path == "/api/v1/artist":
+            return httpx.Response(200, json={"id": 42, "monitored": False})
+        if path == "/api/v1/album/monitor":
+            return httpx.Response(200, json=albums)
+        if path == "/api/v1/command":
+            return httpx.Response(200, json={"id": 77, "name": "AlbumSearch"})
+        raise AssertionError(f"unexpected write {request.method} {path}")
+
+    return handler
+
+
+_REQUESTABLE_ALBUM = {
+    "id": 31,
+    "foreignAlbumId": "album-mbid-request",
+    "title": "Example Album",
+    "artistId": 41,
+    "monitored": False,
+    "statistics": {"trackFileCount": 0, "trackCount": 10},
+    "artist": {"foreignArtistId": "artist-mbid-one", "artistName": "Example Artist"},
+}
+
+
+# spec: CONN-ARR-MCP-SUITE-R017
+def test_request_is_idempotent_monitors_one_album_and_checks_sources(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert is_declared_destructive(LidarrApi.request_album) is True
+
+    monkeypatch.setenv("LIDARR_DEFAULT_ROOT_FOLDER", "/music")
+    monkeypatch.setenv("LIDARR_DEFAULT_QUALITY_PROFILE", "1")
+    monkeypatch.setenv("LIDARR_DEFAULT_METADATA_PROFILE", "2")
+
+    writes: list = []
+    out = _api(_request_routes([_REQUESTABLE_ALBUM], writes=writes)).request_album(
+        "album-mbid-request"
+    )
+    assert out["state"] == "requested"
+    assert out["albumId"] == 31
+    assert out["commandId"] == 77
+    assert out["artistAdded"] is False
+    assert out["changed"] is True
+    # Only the chosen album is monitored and only its search is queued.
+    assert writes == [
+        ("PUT", "/api/v1/album/monitor", {"albumIds": [31], "monitored": True}),
+        ("POST", "/api/v1/command", {"name": "AlbumSearch", "albumIds": [31]}),
+    ]
+
+    # A dry-run preview changes nothing.
+    preview_writes: list = []
+    preview = _api(
+        _request_routes([_REQUESTABLE_ALBUM], writes=preview_writes)
+    ).request_album("album-mbid-request", dryRun=True)
+    assert preview["state"] == "preview"
+    assert preview["changed"] is False
+    assert preview_writes == []
+
+    # Already monitored: nothing changes, that state is returned.
+    already_writes: list = []
+    already = _api(
+        _request_routes(
+            [{**_REQUESTABLE_ALBUM, "monitored": True}], writes=already_writes
+        )
+    ).request_album("album-mbid-request")
+    assert already["state"] == "already_monitored"
+    assert already["changed"] is False
+    assert already_writes == []
+
+    # Already has files: nothing changes, that state is returned.
+    filed_writes: list = []
+    filed = _api(
+        _request_routes(
+            [
+                {
+                    **_REQUESTABLE_ALBUM,
+                    "statistics": {"trackFileCount": 10, "trackCount": 10},
+                }
+            ],
+            writes=filed_writes,
+        )
+    ).request_album("album-mbid-request")
+    assert filed["state"] == "already_has_files"
+    assert filed["changed"] is False
+    assert filed_writes == []
+
+    # The artist is absent: it is added unmonitored, then the album is
+    # monitored and its search queued.
+    absent_writes: list = []
+    added = _api(
+        _request_routes([_REQUESTABLE_ALBUM], artist_exists=False, writes=absent_writes)
+    ).request_album("album-mbid-request")
+    assert added["artistAdded"] is True
+    assert added["state"] == "requested"
+    assert absent_writes[0][0] == "POST"
+    assert absent_writes[0][1] == "/api/v1/artist"
+    assert absent_writes[0][2]["monitored"] is False
+    assert [
+        write for write in absent_writes if write[1] == "/api/v1/album/monitor"
+    ] == [("PUT", "/api/v1/album/monitor", {"albumIds": [31], "monitored": True})]
+
+    # The readiness check runs first and refuses before any write.
+    not_ready_writes: list = []
+    with pytest.raises(RefusalError) as no_indexer:
+        _api(
+            _request_routes([_REQUESTABLE_ALBUM], indexers=[], writes=not_ready_writes)
+        ).request_album("album-mbid-request")
+    assert no_indexer.value.reason == "NO_INDEXER_ENABLED"
+    assert not_ready_writes == []
+
+    monkeypatch.delenv("LIDARR_DEFAULT_QUALITY_PROFILE")
+    unset_writes: list = []
+    with pytest.raises(RefusalError) as unset:
+        _api(_request_routes([_REQUESTABLE_ALBUM], writes=unset_writes)).request_album(
+            "album-mbid-request"
+        )
+    assert unset.value.reason == "DEFAULT_PROFILE_UNSET"
+    assert unset_writes == []
+    monkeypatch.setenv("LIDARR_DEFAULT_QUALITY_PROFILE", "1")
+
+    unknown_writes: list = []
+    with pytest.raises(RefusalError) as unknown:
+        _api(_request_routes([], writes=unknown_writes)).request_album(
+            "album-mbid-nope"
+        )
+    assert unknown.value.reason == "ALBUM_UNKNOWN"
+    assert unknown_writes == []

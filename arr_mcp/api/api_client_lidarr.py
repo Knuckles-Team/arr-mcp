@@ -9,6 +9,7 @@ from typing import Any
 import httpx
 from scion_sdk.config import setting
 from scion_sdk.exceptions import RefusalError
+from scion_sdk.mcp.destructive import destructive_operation
 from scion_sdk.tls.profile import ResolvedTLSProfile
 from scion_sdk.tls.resolve import resolve_tls_profile
 
@@ -34,6 +35,14 @@ def _items(payload: Any) -> list:
             if isinstance(value, list):
                 return value
     return []
+
+
+def _profile_id(value: Any) -> int | None:
+    """The configured default profile as the id the manager expects, else None."""
+    try:
+        return int(str(value).strip())
+    except (TypeError, ValueError):
+        return None
 
 
 class Api:
@@ -2152,3 +2161,138 @@ class Api:
             version=version,
             margin=margin,
         )
+
+    @destructive_operation
+    def request_album(
+        self, foreignAlbumId: str, dryRun: bool = False
+    ) -> dict[str, Any]:
+        """Request one album by its foreign album id, idempotently.
+
+        Runs the readiness check first and refuses when the music manager
+        is not ready (``NO_INDEXER_ENABLED``, ``NO_DOWNLOAD_CLIENT_ENABLED``
+        or ``ACQUISITION_NOT_READY``). Adds the artist unmonitored when it
+        is absent, monitors only the chosen album with the configured
+        default root folder, quality profile and metadata profile (a missing
+        default is ``DEFAULT_PROFILE_UNSET``, never a guess), queues the
+        album search command and returns the album id, the command id and
+        the state. When the album is already monitored or already has files
+        nothing changes and that state is returned. Never deletes an
+        artist, album or file and never monitors another album of the
+        artist. Declared destructive: the served tool asks for confirmation
+        first; a ``dryRun`` preview changes nothing.
+        """
+        wanted = str(foreignAlbumId or "").strip()
+        if not wanted:
+            raise RefusalError(
+                "ALBUM_UNKNOWN",
+                "a foreign album id is required to request an album",
+            )
+
+        readiness = self.get_acquisition_readiness()
+        if readiness["verdict"] != "ready":
+            codes = {reason["code"] for reason in readiness["reasons"]}
+            if "no-indexers" in codes:
+                raise RefusalError(
+                    "NO_INDEXER_ENABLED",
+                    "the music manager has no enabled indexer to search with",
+                )
+            if "no-download-clients" in codes:
+                raise RefusalError(
+                    "NO_DOWNLOAD_CLIENT_ENABLED",
+                    "the music manager has no enabled download client",
+                )
+            raise RefusalError(
+                "ACQUISITION_NOT_READY",
+                "the music manager is not ready: "
+                + "; ".join(reason["message"] for reason in readiness["reasons"]),
+            )
+
+        defaults = readiness["defaults"]
+        root_folder = defaults.get("rootFolder")
+        quality_profile = _profile_id(defaults.get("qualityProfile"))
+        metadata_profile = _profile_id(defaults.get("metadataProfile"))
+        if not root_folder or quality_profile is None or metadata_profile is None:
+            raise RefusalError(
+                "DEFAULT_PROFILE_UNSET",
+                "the operator has not configured a usable default root folder, "
+                "quality profile or metadata profile; nothing is guessed",
+            )
+
+        albums = _items(self.get_album(foreignAlbumId=wanted))
+        album = albums[0] if albums and isinstance(albums[0], dict) else None
+        if album is None:
+            raise RefusalError(
+                "ALBUM_UNKNOWN",
+                f"the music manager knows no album with foreign id {wanted}",
+            )
+        album_id = album.get("id")
+        statistics = album.get("statistics")
+        track_file_count = (
+            statistics.get("trackFileCount") or 0 if isinstance(statistics, dict) else 0
+        )
+        if album.get("monitored") is True:
+            return {
+                "albumId": album_id,
+                "commandId": None,
+                "state": "already_monitored",
+                "changed": False,
+            }
+        if track_file_count > 0:
+            return {
+                "albumId": album_id,
+                "commandId": None,
+                "state": "already_has_files",
+                "changed": False,
+            }
+
+        embedded_artist = album.get("artist")
+        artist = embedded_artist if isinstance(embedded_artist, dict) else {}
+        artist_present = False
+        artist_id = album.get("artistId")
+        if isinstance(artist_id, int):
+            try:
+                self.get_artist_id(artist_id)
+                artist_present = True
+            except RuntimeError as exc:
+                # The manager answers 404 for an artist it does not know;
+                # any other failure is a manager problem, not an absence.
+                if "HTTP 404" not in str(exc):
+                    raise
+        if dryRun:
+            return {
+                "albumId": album_id,
+                "commandId": None,
+                "state": "preview",
+                "changed": False,
+                "dryRun": True,
+                "wouldAddArtist": not artist_present,
+                "wouldMonitor": True,
+                "wouldSearch": True,
+            }
+
+        artist_added = False
+        if not artist_present:
+            self.post_artist(
+                {
+                    "foreignArtistId": artist.get("foreignArtistId"),
+                    "artistName": artist.get("artistName"),
+                    "monitored": False,
+                    "monitorNewItems": "none",
+                    "qualityProfileId": quality_profile,
+                    "metadataProfileId": metadata_profile,
+                    "rootFolderPath": root_folder,
+                    "addOptions": {"monitor": "none", "searchForNewAlbum": False},
+                    "tags": [],
+                }
+            )
+            artist_added = True
+        self.put_album_monitor({"albumIds": [album_id], "monitored": True})
+        command = self.post_command({"name": "AlbumSearch", "albumIds": [album_id]})
+        command_id = command.get("id") if isinstance(command, dict) else None
+        return {
+            "albumId": album_id,
+            "commandId": command_id,
+            "state": "requested",
+            "changed": True,
+            "artistAdded": artist_added,
+        }

@@ -1208,8 +1208,45 @@ CONTRACTS = (
                     ),
                 ),
             ),
+            ToolStep(
+                "lidarr_request_album",
+                params=("dryRun", "foreignAlbumId"),
+                result=("state",),
+                refusals=(
+                    Refusal(
+                        "ACCESS_DENIED", "the credential lacks access to the operation"
+                    ),
+                    Refusal(
+                        "INVALID_ARGUMENT", "the upstream system rejects the input"
+                    ),
+                    Refusal(
+                        "LIDARR_UNREACHABLE",
+                        "the music manager could not be reached",
+                    ),
+                    Refusal(
+                        "ACQUISITION_NOT_READY",
+                        "the music manager is not ready to acquire music",
+                    ),
+                    Refusal(
+                        "NO_INDEXER_ENABLED",
+                        "the music manager has no enabled indexer to search with",
+                    ),
+                    Refusal(
+                        "NO_DOWNLOAD_CLIENT_ENABLED",
+                        "the music manager has no enabled download client",
+                    ),
+                    Refusal(
+                        "DEFAULT_PROFILE_UNSET",
+                        "the operator has not configured the default profiles",
+                    ),
+                    Refusal(
+                        "ALBUM_UNKNOWN",
+                        "the music manager knows no album with that foreign id",
+                    ),
+                ),
+            ),
         ),
-        description="Read whether music can be requested: the sources, the operator defaults and the verdict.",
+        description="Read whether music can be requested, resolve a wanted song and request one album.",
     ),
     ToolUseContract(
         "prowlarr-fix-failing-indexer",
@@ -22321,6 +22358,7 @@ LINKS = (
         tools=(
             "lidarr_get_acquisition_readiness",
             "lidarr_resolve_song",
+            "lidarr_request_album",
         ),
         prompts=("arr_operator", "media_librarian"),
         skills=("arr-music-library",),
