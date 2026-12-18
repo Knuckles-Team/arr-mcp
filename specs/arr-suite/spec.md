@@ -115,3 +115,28 @@ An operator gives a list of songs; the agent finds which album holds each, reque
 | FR-015 | `CONN-ARR-MCP-SUITE-R016` | [plan.md](plan.md) | T-015 | [test-spec.md](test-spec.md) |
 | FR-016 | `CONN-ARR-MCP-SUITE-R017` | [plan.md](plan.md) | T-016 | [test-spec.md](test-spec.md) |
 | FR-017 | `CONN-ARR-MCP-SUITE-R018` | [plan.md](plan.md) | T-017 | [test-spec.md](test-spec.md) |
+
+## Cross-connector use cases
+
+The arr-mcp connector's served record classes join with the classes other fleet connectors serve through the identities below. Each competency question joins a class this connector serves with a declared core class the fleet's queries read.
+
+### CQ-1 Which served connector tools do the fleet's tool queries cover?
+
+- Join keys: the served tool identity to the application whose API operation it calls.
+- OWL: :ConnectorTool rdfs:subClassOf core:Tool.
+- SHACL: every served tool resolves to its declared core:Tool parent, and arr:toolOf names a suite app that rolls up onto core:Application.
+- UQL: SELECT ?x WHERE { ?x a arr:ConnectorTool }.
+
+### CQ-2 Which tool-use contract workflows do the fleet's procedure queries cover?
+
+- Join keys: the contract identity to its ordered steps, each step calling one tool.
+- OWL: :ToolUseContract rdfs:subClassOf core:Procedure.
+- SHACL: every contract step resolves to core:TaskStep, and arr:callsTool stays within the declared core:Tool range.
+- UQL: SELECT ?x WHERE { ?x a arr:ToolUseContract }.
+
+### CQ-3 Which queue records do the fleet's download-transfer queries cover?
+
+- Join keys: the queue record identity to the download transfer catalog it rolls up onto.
+- OWL: :QueueItem rdfs:subClassOf core:DownloadTransfer.
+- SHACL: every queue record resolves to its declared core:DownloadTransfer parent.
+- UQL: SELECT ?x WHERE { ?x a arr:QueueItem }.
