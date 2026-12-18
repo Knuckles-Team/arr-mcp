@@ -20,6 +20,7 @@ from arr_mcp.api._security import (
     send_request,
     validate_base_url,
 )
+from arr_mcp.lidarr_rank import pick_artist, rank_song_candidates
 
 
 def _items(payload: Any) -> list:
@@ -2088,3 +2089,66 @@ class Api:
             "verdict": "ready" if not reasons else "not_ready",
             "reasons": reasons,
         }
+
+    def resolve_song(
+        self,
+        title: str,
+        artist: str,
+        version: str | None = None,
+        margin: float = 2.0,
+    ) -> dict[str, Any]:
+        """Resolve a wanted song to the albums that carry it.
+
+        Read-only: looks the artist and its albums up, confirms through each
+        album's tracks that the song is on it and returns the candidates
+        ranked. A studio album outranks a compilation, a live album or a
+        single unless the version asks for it, and a release of a different
+        artist never qualifies. Two candidates within ``margin`` make the
+        result ``ambiguous`` and nothing is picked; none make it
+        ``not_found``. Refuses ``SONG_TITLE_REQUIRED`` and ``ARTIST_REQUIRED``.
+        """
+        if not str(title or "").strip():
+            raise RefusalError(
+                "SONG_TITLE_REQUIRED", "a song title is required to resolve an album"
+            )
+        if not str(artist or "").strip():
+            raise RefusalError(
+                "ARTIST_REQUIRED", "an artist is required to resolve an album"
+            )
+
+        artists = _items(self.get_artist_lookup(term=artist))
+        match = pick_artist(artists, artist)
+        if match is None:
+            return rank_song_candidates(
+                [], title=title, artist=artist, version=version, margin=margin
+            )
+        matched_name = str(match.get("artistName") or artist).strip()
+
+        candidates: list[dict[str, Any]] = []
+        for album in _items(self.get_album_lookup(term=matched_name)):
+            if not isinstance(album, dict):
+                continue
+            candidate: dict[str, Any] = {
+                "foreignAlbumId": album.get("foreignAlbumId"),
+                "albumId": album.get("id") or None,
+                "title": album.get("title"),
+                "releaseDate": album.get("releaseDate"),
+                "albumType": album.get("albumType"),
+                "secondaryTypes": album.get("secondaryTypes"),
+                "artist": album.get("artist"),
+                "tracks": [],
+            }
+            album_id = candidate["albumId"]
+            if isinstance(album_id, int) and album_id > 0:
+                try:
+                    candidate["tracks"] = _items(self.get_track(albumId=album_id))
+                except (httpx.HTTPError, RuntimeError):
+                    candidate["tracks"] = []
+            candidates.append(candidate)
+        return rank_song_candidates(
+            candidates,
+            title=title,
+            artist=matched_name,
+            version=version,
+            margin=margin,
+        )

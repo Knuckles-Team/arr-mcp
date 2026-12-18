@@ -104,3 +104,103 @@ def test_readiness_reports_each_missing_source(monkeypatch: pytest.MonkeyPatch) 
     with pytest.raises(RefusalError) as excinfo:
         _api(unreachable).get_acquisition_readiness()
     assert excinfo.value.reason == "LIDARR_UNREACHABLE"
+
+
+def _resolve_routes(albums: list, *, tracks_of: dict[int, list] | None = None) -> Any:
+    """A read-only resolve handler: one artist, the given albums, their tracks."""
+    tracks_of = tracks_of or {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.method == "GET", f"read-only tool wrote: {request.url.path}"
+        path = request.url.path
+        if path == "/api/v1/artist/lookup":
+            return httpx.Response(
+                200,
+                json=[
+                    {
+                        "foreignArtistId": "artist-mbid-one",
+                        "artistName": "Example Artist",
+                    }
+                ],
+            )
+        if path == "/api/v1/album/lookup":
+            return httpx.Response(200, json=albums)
+        if path == "/api/v1/track":
+            album_id = int(request.url.params["albumId"])
+            return httpx.Response(200, json=tracks_of.get(album_id, []))
+        raise AssertionError(f"unexpected path {path}")
+
+    return handler
+
+
+def _album(album_id: int, foreign: str, title: str, album_type: str, *, artist: str = "Example Artist") -> dict:
+    return {
+        "id": album_id,
+        "foreignAlbumId": foreign,
+        "title": title,
+        "albumType": album_type,
+        "secondaryTypes": [],
+        "releaseDate": "2020-03-01",
+        "artist": {"artistName": artist},
+    }
+
+
+_SONG_TRACK = {"id": 900, "title": "Example Song", "trackNumber": "1"}
+
+
+# spec: CONN-ARR-MCP-SUITE-R016
+def test_resolve_prefers_studio_albums_and_reports_ties() -> None:
+    albums = [
+        _album(11, "album-mbid-studio", "Example Album", "Album"),
+        _album(12, "album-mbid-comp", "Example Hits", "Compilation"),
+        _album(13, "album-mbid-live", "Example Album Live", "Live"),
+        _album(14, "album-mbid-single", "Example Song - Single", "Single"),
+        _album(15, "album-mbid-other", "Example Album", "Album", artist="Other Artist"),
+        _album(16, "album-mbid-notracks", "Example Album Expanded", "Album"),
+    ]
+    tracks_of = {album_id: [_SONG_TRACK] for album_id in (11, 12, 13, 14, 15)}
+    api = _api(_resolve_routes(albums, tracks_of=tracks_of))
+
+    out = api.resolve_song("Example Song", "Example Artist")
+    assert out["result"] == "resolved"
+    top = out["candidate"]
+    assert top["foreignAlbumId"] == "album-mbid-studio"
+    assert top["albumType"] == "Album"
+    assert top["year"] == "2020"
+    assert top["track"]["title"] == "Example Song"
+    assert top["reasons"]
+    assert out["candidates"][0]["foreignAlbumId"] == "album-mbid-studio"
+    assert {item["foreignAlbumId"] for item in out["excluded"]} == {
+        "album-mbid-other",
+        "album-mbid-notracks",
+    }
+    assert any("not a release of" in item["reason"] for item in out["excluded"])
+    assert any("no track list" in item["reason"] for item in out["excluded"])
+
+    live = api.resolve_song("Example Song", "Example Artist", version="live")
+    assert live["result"] == "resolved"
+    assert live["candidate"]["foreignAlbumId"] == "album-mbid-live"
+
+    tied = _api(
+        _resolve_routes(
+            [
+                _album(21, "album-mbid-tie-one", "Example Album", "Album"),
+                _album(22, "album-mbid-tie-two", "Example Album", "Album"),
+            ],
+            tracks_of={21: [_SONG_TRACK], 22: [_SONG_TRACK]},
+        )
+    )
+    ambiguous = tied.resolve_song("Example Song", "Example Artist")
+    assert ambiguous["result"] == "ambiguous"
+    assert "candidate" not in ambiguous
+    assert len(ambiguous["candidates"]) == 2
+
+    empty = _api(_resolve_routes([]))
+    assert empty.resolve_song("Example Song", "Example Artist")["result"] == "not_found"
+
+    with pytest.raises(RefusalError) as title_missing:
+        _api(_resolve_routes(albums)).resolve_song("", "Example Artist")
+    assert title_missing.value.reason == "SONG_TITLE_REQUIRED"
+    with pytest.raises(RefusalError) as artist_missing:
+        _api(_resolve_routes(albums)).resolve_song("Example Song", "  ")
+    assert artist_missing.value.reason == "ARTIST_REQUIRED"

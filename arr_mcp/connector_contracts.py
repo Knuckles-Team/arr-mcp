@@ -1188,6 +1188,26 @@ CONTRACTS = (
                     ),
                 ),
             ),
+            ToolStep(
+                "lidarr_resolve_song",
+                params=("margin", "title", "version"),
+                result=("result",),
+                refusals=(
+                    Refusal(
+                        "ACCESS_DENIED", "the credential lacks access to the operation"
+                    ),
+                    Refusal(
+                        "INVALID_ARGUMENT", "the upstream system rejects the input"
+                    ),
+                    Refusal(
+                        "SONG_TITLE_REQUIRED",
+                        "a song title is required to resolve an album",
+                    ),
+                    Refusal(
+                        "ARTIST_REQUIRED", "an artist is required to resolve an album"
+                    ),
+                ),
+            ),
         ),
         description="Read whether music can be requested: the sources, the operator defaults and the verdict.",
     ),
@@ -22298,7 +22318,10 @@ LINKS = (
     ),
     SurfaceLink(
         "lidarr-music-request",
-        tools=("lidarr_get_acquisition_readiness",),
+        tools=(
+            "lidarr_get_acquisition_readiness",
+            "lidarr_resolve_song",
+        ),
         prompts=("arr_operator", "media_librarian"),
         skills=("arr-music-library",),
     ),
