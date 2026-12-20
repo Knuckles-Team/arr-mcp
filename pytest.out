@@ -1,0 +1,35 @@
+/var/tmp/r14-disk/oc/rca4/precheck/oc-uc-arr/arr-mcp/.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/var/tmp/r14-disk/oc/rca4/precheck/oc-uc-arr/arr-mcp/.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/var/tmp/r14-disk/oc/rca4/precheck/oc-uc-arr/arr-mcp/.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 50%]
+.......................................................................  [100%]
+=============================== warnings summary ===============================
+tests/test_music_request_effects.py: 1 warning
+tests/test_default_content_surfaces.py: 1 warning
+tests/test_suite_surface.py: 3 warnings
+: 5 warnings
+  /var/tmp/r14-disk/oc/rca4/precheck/oc-uc-arr/arr-mcp/.venv/lib/python3.14/site-packages/scion_sdk/mcp/content.py:140: FastMCPDeprecationWarning: `SkillsDirectoryProvider` is deprecated and will be removed in FastMCP 4.3. Replace it with `from fastmcp.skills.provider import SkillsDirectoryProvider` and `SkillsDirectoryProvider(['/var/tmp/r14-disk/oc/rca4/precheck/oc-uc-arr/arr-mcp/arr_mcp/skills'])`. The replacement serves skills through the MCP skills extension as well as `skill://` resources, and it stops the server at startup if a folder is not a valid Agent Skill (https://agentskills.io/specification). Every skill folder found already passes.
+    mcp.add_provider(SkillsDirectoryProvider(skills_root))
+
+tests/test_suite_surface.py::test_no_action_routed_or_raw_request_tool
+  /var/tmp/r14-disk/oc/rca4/precheck/oc-uc-arr/arr-mcp/tests/test_suite_surface.py:122: FastMCPDeprecationWarning: Accessing `Tool.inputSchema` is deprecated; MCP SDK v2 renamed this field to `input_schema`. Update your code to read `.input_schema` instead.
+    properties = set((tool.inputSchema or {}).get("properties", {}))
+
+tests/test_suite_surface.py::test_deletes_ask_for_confirmation
+  /var/tmp/r14-disk/oc/rca4/precheck/oc-uc-arr/arr-mcp/tests/test_suite_surface.py:135: FastMCPDeprecationWarning: Accessing `ToolAnnotations.destructiveHint` is deprecated; MCP SDK v2 renamed this field to `destructive_hint`. Update your code to read `.destructive_hint` instead.
+    assert tool.annotations.destructiveHint is True, tool.name
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+143 passed, 12 warnings in 37.56s

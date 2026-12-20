@@ -1,0 +1,5 @@
+CONN-ARR-MCP-SUITE-R015: VERIFIED ['tests/test_lidarr_music_request.py:69']
+CONN-ARR-MCP-SUITE-R016: VERIFIED ['tests/test_lidarr_music_request.py:179', 'tests/test_music_request_effects.py:59', 'tests/test_music_request_effects.py:75']
+CONN-ARR-MCP-SUITE-R017: VERIFIED ['tests/test_lidarr_music_request.py:300']
+CONN-ARR-MCP-SUITE-R018: VERIFIED ['tests/test_lidarr_music_request.py:451']
+ALL VERIFIED

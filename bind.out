@@ -1,0 +1,7 @@
+ok   CONN-ARR-MCP-SUITE-R015 test_readiness_reports_each_missing_source
+ok   CONN-ARR-MCP-SUITE-R016 test_resolve_prefers_studio_albums_and_reports_ties
+ok   CONN-ARR-MCP-SUITE-R017 test_request_is_idempotent_monitors_one_album_and_checks_sources
+ok   CONN-ARR-MCP-SUITE-R018 test_progress_gives_one_state_per_album
+ok   CONN-ARR-MCP-SUITE-R016 test_every_served_music_request_tool_carries_its_declared_effect
+FAIL CONN-ARR-MCP-SUITE-R016 test_every_music_request_read_declares_its_read_only_verb_explicitly: ASSERT is not a verbatim line of the test body
+bindings: 6 checked, 1 failed
