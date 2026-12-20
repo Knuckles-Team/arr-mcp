@@ -45,6 +45,17 @@ A graph query answers which instance holds which library, where its files are, a
 1. **Given** the ontology is loaded, **When** a query asks where films live, **Then** it gets the Radarr instance and `/movies` (`CONN-ARR-MCP-SUITE-R006`).
 2. **Given** medulla core is loaded, **When** the arr classes are checked, **Then** each class reaches `bfo:Entity` without an import (`CONN-ARR-MCP-SUITE-R007`), and ingest emits core classes (`CONN-ARR-MCP-SUITE-R008`).
 
+### User Story 4 - Music is requested and tracked for a playlist (Priority: P2)
+
+An operator gives a list of songs; the agent finds which album holds each, requests only what the configured sources can fetch, and follows the import.
+
+**Acceptance Scenarios**:
+
+1. **Given** the connector is configured, **When** the row behaviour is exercised, **Then** `tests/test_lidarr_music_request.py::test_readiness_reports_each_missing_source` must pass (`CONN-ARR-MCP-SUITE-R015`).
+2. **Given** the connector is configured, **When** the row behaviour is exercised, **Then** `tests/test_lidarr_music_request.py::test_resolve_prefers_studio_albums_and_reports_ties` must pass (`CONN-ARR-MCP-SUITE-R016`).
+3. **Given** the connector is configured, **When** the row behaviour is exercised, **Then** `tests/test_lidarr_music_request.py::test_request_is_idempotent_monitors_one_album_and_checks_sources` must pass (`CONN-ARR-MCP-SUITE-R017`).
+4. **Given** the connector is configured, **When** the row behaviour is exercised, **Then** `tests/test_lidarr_music_request.py::test_progress_gives_one_state_per_album` must pass (`CONN-ARR-MCP-SUITE-R018`).
+
 ### Edge Cases
 
 - An app with no root folder (Chaptarr today) must make its add contract stop at step 1 and report it.
@@ -65,6 +76,10 @@ A graph query answers which instance holds which library, where its files are, a
 - **FR-011**: Provisioning workflows proven live are contracts. Rows: `CONN-ARR-MCP-SUITE-R011`.
 - **FR-012**: Settings reads never return secret values. Rows: `CONN-ARR-MCP-SUITE-R012`.
 - **FR-013**: The whole surface is declared. Rows: `CONN-ARR-MCP-SUITE-R013`.
+- **FR-014**: Lidarr acquisition readiness is read, not assumed. Rows: `CONN-ARR-MCP-SUITE-R015`.
+- **FR-015**: Resolve a wanted song to candidate albums. Rows: `CONN-ARR-MCP-SUITE-R016`.
+- **FR-016**: Request one album, idempotently and without deletion. Rows: `CONN-ARR-MCP-SUITE-R017`.
+- **FR-017**: Album progress joins queue, history and files. Rows: `CONN-ARR-MCP-SUITE-R018`.
 
 ## Success Criteria
 
@@ -96,3 +111,39 @@ A graph query answers which instance holds which library, where its files are, a
 | FR-011 | `CONN-ARR-MCP-SUITE-R011` | [plan.md](plan.md) | T-011 | [test-spec.md](test-spec.md) |
 | FR-012 | `CONN-ARR-MCP-SUITE-R012` | [plan.md](plan.md) | T-012 | [test-spec.md](test-spec.md) |
 | FR-013 | `CONN-ARR-MCP-SUITE-R013` | [plan.md](plan.md) | T-013 | [test-spec.md](test-spec.md) |
+| FR-014 | `CONN-ARR-MCP-SUITE-R015` | [plan.md](plan.md) | T-014 | [test-spec.md](test-spec.md) |
+| FR-015 | `CONN-ARR-MCP-SUITE-R016` | [plan.md](plan.md) | T-015 | [test-spec.md](test-spec.md) |
+| FR-016 | `CONN-ARR-MCP-SUITE-R017` | [plan.md](plan.md) | T-016 | [test-spec.md](test-spec.md) |
+| FR-017 | `CONN-ARR-MCP-SUITE-R018` | [plan.md](plan.md) | T-017 | [test-spec.md](test-spec.md) |
+
+## Cross-connector use cases
+
+The arr-mcp connector's served record classes join with the classes other fleet connectors serve through the identities below. Each competency question joins a class this connector serves with a declared core class the fleet's queries read.
+
+### CQ-1 Which served connector tools do the fleet's tool queries cover?
+
+- Join keys: the served tool identity to the application whose API operation it calls.
+- OWL: :ConnectorTool rdfs:subClassOf core:Tool.
+- SHACL: every served tool resolves to its declared core:Tool parent, and arr:toolOf names a suite app that rolls up onto core:Application.
+- UQL: SELECT ?x WHERE { ?x a arr:ConnectorTool }.
+
+### CQ-2 Which tool-use contract workflows do the fleet's procedure queries cover?
+
+- Join keys: the contract identity to its ordered steps, each step calling one tool.
+- OWL: :ToolUseContract rdfs:subClassOf core:Procedure.
+- SHACL: every contract step resolves to core:TaskStep, and arr:callsTool stays within the declared core:Tool range.
+- UQL: SELECT ?x WHERE { ?x a arr:ToolUseContract }.
+
+### CQ-3 Which queue records do the fleet's download-transfer queries cover?
+
+- Join keys: the queue record identity to the download transfer catalog it rolls up onto.
+- OWL: :QueueItem rdfs:subClassOf core:DownloadTransfer.
+- SHACL: every queue record resolves to its declared core:DownloadTransfer parent.
+- UQL: SELECT ?x WHERE { ?x a arr:QueueItem }.
+
+### CQ-4 Which wanted songs resolve to which albums, and what is the request progress of each album?
+
+- Join keys: the wanted track identity to the album that holds it, and the album identity to the queue record that carries its request.
+- OWL: :QueueItem rdfs:subClassOf core:DownloadTransfer; arr:holdsMediaClass names core:MusicAlbum as the media class of the music library, and arr:routesMediaClass names core:MusicTrack and core:MusicAlbum on the music routing rules.
+- SHACL: every queue record resolves to its declared core:DownloadTransfer parent, and each of the four steps of the lidarr-music-request contract (lidarr_get_acquisition_readiness, lidarr_resolve_song, lidarr_request_album, lidarr_get_album_progress) resolves through arr:callsTool to one served arr:ConnectorTool.
+- UQL: SELECT ?song ?album ?queue WHERE { ?song a core:MusicTrack . ?album a core:MusicAlbum . ?queue a arr:QueueItem }.

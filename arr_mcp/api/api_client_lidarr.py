@@ -6,6 +6,10 @@ This module provides a class to interact with the Lidarr API for managing music 
 
 from typing import Any
 
+import httpx
+from scion_sdk.config import setting
+from scion_sdk.exceptions import RefusalError
+from scion_sdk.mcp.destructive import destructive_operation
 from scion_sdk.tls.profile import ResolvedTLSProfile
 from scion_sdk.tls.resolve import resolve_tls_profile
 
@@ -17,6 +21,29 @@ from arr_mcp.api._security import (
     send_request,
     validate_base_url,
 )
+from arr_mcp.lidarr_progress import DEFAULT_STALL_LIMIT_HOURS, album_state
+from arr_mcp.lidarr_rank import pick_artist, rank_song_candidates
+
+
+def _items(payload: Any) -> list:
+    """One list out of the shapes the client returns: a list, ``{"result": [...]}``
+    or a paging resource with ``records``."""
+    if isinstance(payload, list):
+        return payload
+    if isinstance(payload, dict):
+        for key in ("result", "records"):
+            value = payload.get(key)
+            if isinstance(value, list):
+                return value
+    return []
+
+
+def _profile_id(value: Any) -> int | None:
+    """The configured default profile as the id the manager expects, else None."""
+    try:
+        return int(str(value).strip())
+    except (TypeError, ValueError):
+        return None
 
 
 class Api:
@@ -1962,3 +1989,398 @@ class Api:
         return self._request(
             "GET", f"/api/v1/log/file/update/{filename}", params=params, data=None
         )
+
+    # --- Music request composites (CONN-ARR-MCP-SUITE-R015 to R018) ---------
+
+    def get_acquisition_readiness(self) -> dict[str, Any]:
+        """Read every part a music request needs and verdict it.
+
+        Reports the root folders, the quality profiles, the metadata profiles,
+        the enabled indexers and the enabled download clients of the music
+        manager, the operator's configured defaults
+        (``LIDARR_DEFAULT_ROOT_FOLDER``, ``LIDARR_DEFAULT_QUALITY_PROFILE`` and
+        ``LIDARR_DEFAULT_METADATA_PROFILE``) and a verdict ``ready`` or the
+        list of reasons it is not. An unreachable manager is the typed refusal
+        ``LIDARR_UNREACHABLE``; nothing here is written.
+        """
+        try:
+            root_folders = _items(self.get_rootfolder())
+            quality_profiles = _items(self.get_qualityprofile())
+            metadata_profiles = _items(self.get_metadataprofile())
+            indexers = _items(self.get_indexer())
+            download_clients = _items(self.get_downloadclient())
+        except httpx.HTTPError as exc:
+            raise RefusalError(
+                "LIDARR_UNREACHABLE",
+                f"the music manager could not be reached: {exc}",
+            ) from exc
+
+        enabled_indexers = [
+            item
+            for item in indexers
+            if isinstance(item, dict)
+            and any(
+                item.get(flag) is True
+                for flag in (
+                    "enableAutomaticSearch",
+                    "enableRss",
+                    "enableInteractiveSearch",
+                )
+            )
+        ]
+        enabled_clients = [
+            item
+            for item in download_clients
+            if isinstance(item, dict) and item.get("enable") is True
+        ]
+        reasons: list[dict[str, str]] = []
+        for part, served, code, message in (
+            (
+                "root folders",
+                root_folders,
+                "no-root-folders",
+                "the manager has no root folder",
+            ),
+            (
+                "quality profiles",
+                quality_profiles,
+                "no-quality-profiles",
+                "the manager has no quality profile",
+            ),
+            (
+                "metadata profiles",
+                metadata_profiles,
+                "no-metadata-profiles",
+                "the manager has no metadata profile",
+            ),
+            (
+                "indexers",
+                enabled_indexers,
+                "no-indexers",
+                "the manager has no enabled indexer",
+            ),
+            (
+                "download clients",
+                enabled_clients,
+                "no-download-clients",
+                "the manager has no enabled download client",
+            ),
+        ):
+            if not served:
+                reasons.append({"code": code, "part": part, "message": message})
+
+        return {
+            "rootFolders": [
+                item.get("path") for item in root_folders if isinstance(item, dict)
+            ],
+            "qualityProfiles": [
+                {"id": item.get("id"), "name": item.get("name")}
+                for item in quality_profiles
+                if isinstance(item, dict)
+            ],
+            "metadataProfiles": [
+                {"id": item.get("id"), "name": item.get("name")}
+                for item in metadata_profiles
+                if isinstance(item, dict)
+            ],
+            "indexers": [
+                {"id": item.get("id"), "name": item.get("name")}
+                for item in enabled_indexers
+            ],
+            "downloadClients": [
+                {"id": item.get("id"), "name": item.get("name")}
+                for item in enabled_clients
+            ],
+            "defaults": {
+                "rootFolder": setting("LIDARR_DEFAULT_ROOT_FOLDER") or None,
+                "qualityProfile": setting("LIDARR_DEFAULT_QUALITY_PROFILE") or None,
+                "metadataProfile": setting("LIDARR_DEFAULT_METADATA_PROFILE") or None,
+            },
+            "verdict": "ready" if not reasons else "not_ready",
+            "reasons": reasons,
+        }
+
+    # Row: CONN-ARR-MCP-SUITE-R015 — the read-only declaration is explicit:
+    # the composite sends GET lookups only, so the served tool takes its
+    # read-only annotation from this declared verb.
+    get_acquisition_readiness.__http_method__ = "GET"
+
+    def resolve_song(
+        self,
+        title: str,
+        artist: str,
+        version: str | None = None,
+        margin: float = 2.0,
+    ) -> dict[str, Any]:
+        """Resolve a wanted song to the albums that carry it.
+
+        Read-only: looks the artist and its albums up, confirms through each
+        album's tracks that the song is on it and returns the candidates
+        ranked. A studio album outranks a compilation, a live album or a
+        single unless the version asks for it, and a release of a different
+        artist never qualifies. Two candidates within ``margin`` make the
+        result ``ambiguous`` and nothing is picked; none make it
+        ``not_found``. Refuses ``SONG_TITLE_REQUIRED`` and ``ARTIST_REQUIRED``.
+        """
+        if not str(title or "").strip():
+            raise RefusalError(
+                "SONG_TITLE_REQUIRED", "a song title is required to resolve an album"
+            )
+        if not str(artist or "").strip():
+            raise RefusalError(
+                "ARTIST_REQUIRED", "an artist is required to resolve an album"
+            )
+
+        artists = _items(self.get_artist_lookup(term=artist))
+        match = pick_artist(artists, artist)
+        if match is None:
+            return rank_song_candidates(
+                [], title=title, artist=artist, version=version, margin=margin
+            )
+        matched_name = str(match.get("artistName") or artist).strip()
+
+        candidates: list[dict[str, Any]] = []
+        for album in _items(self.get_album_lookup(term=matched_name)):
+            if not isinstance(album, dict):
+                continue
+            candidate: dict[str, Any] = {
+                "foreignAlbumId": album.get("foreignAlbumId"),
+                "albumId": album.get("id") or None,
+                "title": album.get("title"),
+                "releaseDate": album.get("releaseDate"),
+                "albumType": album.get("albumType"),
+                "secondaryTypes": album.get("secondaryTypes"),
+                "artist": album.get("artist"),
+                "tracks": [],
+            }
+            album_id = candidate["albumId"]
+            if isinstance(album_id, int) and album_id > 0:
+                try:
+                    candidate["tracks"] = _items(self.get_track(albumId=album_id))
+                except (httpx.HTTPError, RuntimeError):
+                    candidate["tracks"] = []
+            candidates.append(candidate)
+        return rank_song_candidates(
+            candidates,
+            title=title,
+            artist=matched_name,
+            version=version,
+            margin=margin,
+        )
+
+    # Row: CONN-ARR-MCP-SUITE-R016 — the read-only declaration is explicit:
+    # the composite sends GET lookups only, so the served tool takes its
+    # read-only annotation from this declared verb.
+    resolve_song.__http_method__ = "GET"
+
+    # Row: CONN-ARR-MCP-SUITE-R017 — the destructive declaration is explicit:
+    # the composite writes (adds the artist, monitors the album, queues its
+    # search), so it declares the destructive effect the SDK gates behind
+    # the caller's confirmation.
+    @destructive_operation
+    def request_album(
+        self, foreignAlbumId: str, dryRun: bool = False
+    ) -> dict[str, Any]:
+        """Request one album by its foreign album id, idempotently.
+
+        Runs the readiness check first and refuses when the music manager
+        is not ready (``NO_INDEXER_ENABLED``, ``NO_DOWNLOAD_CLIENT_ENABLED``
+        or ``ACQUISITION_NOT_READY``). Adds the artist unmonitored when it
+        is absent, monitors only the chosen album with the configured
+        default root folder, quality profile and metadata profile (a missing
+        default is ``DEFAULT_PROFILE_UNSET``, never a guess), queues the
+        album search command and returns the album id, the command id and
+        the state. When the album is already monitored or already has files
+        nothing changes and that state is returned. Never deletes an
+        artist, album or file and never monitors another album of the
+        artist. Declared destructive: the served tool asks for confirmation
+        first; a ``dryRun`` preview changes nothing.
+        """
+        wanted = str(foreignAlbumId or "").strip()
+        if not wanted:
+            raise RefusalError(
+                "ALBUM_UNKNOWN",
+                "a foreign album id is required to request an album",
+            )
+
+        readiness = self.get_acquisition_readiness()
+        if readiness["verdict"] != "ready":
+            codes = {reason["code"] for reason in readiness["reasons"]}
+            if "no-indexers" in codes:
+                raise RefusalError(
+                    "NO_INDEXER_ENABLED",
+                    "the music manager has no enabled indexer to search with",
+                )
+            if "no-download-clients" in codes:
+                raise RefusalError(
+                    "NO_DOWNLOAD_CLIENT_ENABLED",
+                    "the music manager has no enabled download client",
+                )
+            raise RefusalError(
+                "ACQUISITION_NOT_READY",
+                "the music manager is not ready: "
+                + "; ".join(reason["message"] for reason in readiness["reasons"]),
+            )
+
+        defaults = readiness["defaults"]
+        root_folder = defaults.get("rootFolder")
+        quality_profile = _profile_id(defaults.get("qualityProfile"))
+        metadata_profile = _profile_id(defaults.get("metadataProfile"))
+        if not root_folder or quality_profile is None or metadata_profile is None:
+            raise RefusalError(
+                "DEFAULT_PROFILE_UNSET",
+                "the operator has not configured a usable default root folder, "
+                "quality profile or metadata profile; nothing is guessed",
+            )
+
+        albums = _items(self.get_album(foreignAlbumId=wanted))
+        album = albums[0] if albums and isinstance(albums[0], dict) else None
+        if album is None:
+            raise RefusalError(
+                "ALBUM_UNKNOWN",
+                f"the music manager knows no album with foreign id {wanted}",
+            )
+        album_id = album.get("id")
+        statistics = album.get("statistics")
+        track_file_count = (
+            statistics.get("trackFileCount") or 0 if isinstance(statistics, dict) else 0
+        )
+        if album.get("monitored") is True:
+            return {
+                "albumId": album_id,
+                "commandId": None,
+                "state": "already_monitored",
+                "changed": False,
+            }
+        if track_file_count > 0:
+            return {
+                "albumId": album_id,
+                "commandId": None,
+                "state": "already_has_files",
+                "changed": False,
+            }
+
+        embedded_artist = album.get("artist")
+        artist = embedded_artist if isinstance(embedded_artist, dict) else {}
+        artist_present = False
+        artist_id = album.get("artistId")
+        if isinstance(artist_id, int):
+            try:
+                self.get_artist_id(artist_id)
+                artist_present = True
+            except RuntimeError as exc:
+                # The manager answers 404 for an artist it does not know;
+                # any other failure is a manager problem, not an absence.
+                if "HTTP 404" not in str(exc):
+                    raise
+        if dryRun:
+            return {
+                "albumId": album_id,
+                "commandId": None,
+                "state": "preview",
+                "changed": False,
+                "dryRun": True,
+                "wouldAddArtist": not artist_present,
+                "wouldMonitor": True,
+                "wouldSearch": True,
+            }
+
+        artist_added = False
+        if not artist_present:
+            self.post_artist(
+                {
+                    "foreignArtistId": artist.get("foreignArtistId"),
+                    "artistName": artist.get("artistName"),
+                    "monitored": False,
+                    "monitorNewItems": "none",
+                    "qualityProfileId": quality_profile,
+                    "metadataProfileId": metadata_profile,
+                    "rootFolderPath": root_folder,
+                    "addOptions": {"monitor": "none", "searchForNewAlbum": False},
+                    "tags": [],
+                }
+            )
+            artist_added = True
+        self.put_album_monitor({"albumIds": [album_id], "monitored": True})
+        command = self.post_command({"name": "AlbumSearch", "albumIds": [album_id]})
+        command_id = command.get("id") if isinstance(command, dict) else None
+        return {
+            "albumId": album_id,
+            "commandId": command_id,
+            "state": "requested",
+            "changed": True,
+            "artistAdded": artist_added,
+        }
+
+    def get_album_progress(
+        self, albumIds: list, stall_limit: float = DEFAULT_STALL_LIMIT_HOURS
+    ) -> dict[str, Any]:
+        """Join the queue, the history and the track files into one state per album.
+
+        Read-only: for a list of album ids it reports exactly one of
+        ``requested``, ``searching``, ``downloading`` (with percent and
+        estimated time), ``importing``, ``imported`` (with the file count
+        against the track count), ``failed`` (with the failure reason of the
+        latest history event) or ``stalled`` (queued with no progress past
+        the stall limit, an argument with a default) for each album, so an
+        agent can poll until every album is imported or failed. Refuses
+        ``ALBUM_LIST_EMPTY`` for an empty list and ``ALBUM_UNKNOWN`` for an
+        id the manager does not know.
+        """
+        ids: list[int] = []
+        for value in albumIds or []:
+            try:
+                ids.append(int(value))
+            except (TypeError, ValueError):
+                continue
+        if not ids:
+            raise RefusalError(
+                "ALBUM_LIST_EMPTY",
+                "at least one album id is required to report its progress",
+            )
+
+        albums = _items(self.get_album(albumIds=ids))
+        found: dict[int, dict] = {}
+        for album in albums:
+            if isinstance(album, dict) and isinstance(album.get("id"), int):
+                found[album["id"]] = album
+        missing = [album_id for album_id in ids if album_id not in found]
+        if missing:
+            raise RefusalError(
+                "ALBUM_UNKNOWN",
+                "the music manager knows no album with id "
+                + ", ".join(str(album_id) for album_id in missing),
+            )
+
+        queue_by_album: dict[int, list] = {}
+        for record in _items(self.get_queue()):
+            if isinstance(record, dict) and isinstance(record.get("albumId"), int):
+                queue_by_album.setdefault(record["albumId"], []).append(record)
+        history_by_album: dict[int, list] = {}
+        for record in _items(self.get_history()):
+            if isinstance(record, dict) and isinstance(record.get("albumId"), int):
+                history_by_album.setdefault(record["albumId"], []).append(record)
+        files_by_album: dict[int, int] = {}
+        for record in _items(self.get_trackfile(albumId=ids)):
+            if isinstance(record, dict) and isinstance(record.get("albumId"), int):
+                files_by_album[record["albumId"]] = (
+                    files_by_album.get(record["albumId"], 0) + 1
+                )
+
+        return {
+            "albums": [
+                album_state(
+                    found[album_id],
+                    queue_by_album.get(album_id, []),
+                    history_by_album.get(album_id, []),
+                    files_by_album.get(album_id, 0),
+                    stall_limit=stall_limit,
+                )
+                for album_id in ids
+            ]
+        }
+
+    # Row: CONN-ARR-MCP-SUITE-R018 — the read-only declaration is explicit:
+    # the composite sends GET lookups only, so the served tool takes its
+    # read-only annotation from this declared verb.
+    get_album_progress.__http_method__ = "GET"

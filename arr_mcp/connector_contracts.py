@@ -1169,6 +1169,107 @@ CONTRACTS = (
         description="List monitored albums with no files and start one album search.",
     ),
     ToolUseContract(
+        "lidarr-music-request",
+        (
+            ToolStep(
+                "lidarr_get_acquisition_readiness",
+                params=(),
+                result=("result",),
+                refusals=(
+                    Refusal(
+                        "ACCESS_DENIED", "the credential lacks access to the operation"
+                    ),
+                    Refusal(
+                        "INVALID_ARGUMENT", "the upstream system rejects the input"
+                    ),
+                    Refusal(
+                        "LIDARR_UNREACHABLE",
+                        "the music manager could not be reached",
+                    ),
+                ),
+            ),
+            ToolStep(
+                "lidarr_resolve_song",
+                params=("margin", "title", "version"),
+                result=("result",),
+                refusals=(
+                    Refusal(
+                        "ACCESS_DENIED", "the credential lacks access to the operation"
+                    ),
+                    Refusal(
+                        "INVALID_ARGUMENT", "the upstream system rejects the input"
+                    ),
+                    Refusal(
+                        "SONG_TITLE_REQUIRED",
+                        "a song title is required to resolve an album",
+                    ),
+                    Refusal(
+                        "ARTIST_REQUIRED", "an artist is required to resolve an album"
+                    ),
+                ),
+            ),
+            ToolStep(
+                "lidarr_request_album",
+                params=("dryRun", "foreignAlbumId"),
+                result=("state",),
+                refusals=(
+                    Refusal(
+                        "ACCESS_DENIED", "the credential lacks access to the operation"
+                    ),
+                    Refusal(
+                        "INVALID_ARGUMENT", "the upstream system rejects the input"
+                    ),
+                    Refusal(
+                        "LIDARR_UNREACHABLE",
+                        "the music manager could not be reached",
+                    ),
+                    Refusal(
+                        "ACQUISITION_NOT_READY",
+                        "the music manager is not ready to acquire music",
+                    ),
+                    Refusal(
+                        "NO_INDEXER_ENABLED",
+                        "the music manager has no enabled indexer to search with",
+                    ),
+                    Refusal(
+                        "NO_DOWNLOAD_CLIENT_ENABLED",
+                        "the music manager has no enabled download client",
+                    ),
+                    Refusal(
+                        "DEFAULT_PROFILE_UNSET",
+                        "the operator has not configured the default profiles",
+                    ),
+                    Refusal(
+                        "ALBUM_UNKNOWN",
+                        "the music manager knows no album with that foreign id",
+                    ),
+                ),
+            ),
+            ToolStep(
+                "lidarr_get_album_progress",
+                params=("albumIds", "stall_limit"),
+                result=("albums",),
+                refusals=(
+                    Refusal(
+                        "ACCESS_DENIED", "the credential lacks access to the operation"
+                    ),
+                    Refusal(
+                        "INVALID_ARGUMENT", "the upstream system rejects the input"
+                    ),
+                    Refusal(
+                        "ALBUM_LIST_EMPTY",
+                        "at least one album id is required to report its progress",
+                    ),
+                    Refusal(
+                        "ALBUM_UNKNOWN",
+                        "the music manager knows no album with that id",
+                    ),
+                ),
+            ),
+        ),
+        description="Read whether music can be requested, resolve a wanted song, request one album and report its progress.",
+    ),
+    ToolUseContract(
         "prowlarr-fix-failing-indexer",
         (
             ToolStep(
@@ -22269,6 +22370,17 @@ LINKS = (
             "lidarr_get_queue",
             "lidarr_get_rootfolder",
             "lidarr_post_artist",
+        ),
+        prompts=("arr_operator", "media_librarian"),
+        skills=("arr-music-library",),
+    ),
+    SurfaceLink(
+        "lidarr-music-request",
+        tools=(
+            "lidarr_get_acquisition_readiness",
+            "lidarr_resolve_song",
+            "lidarr_request_album",
+            "lidarr_get_album_progress",
         ),
         prompts=("arr_operator", "media_librarian"),
         skills=("arr-music-library",),
