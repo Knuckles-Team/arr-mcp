@@ -11,6 +11,7 @@ from typing import Any
 from fastmcp import FastMCP
 from pydantic import Field
 from scion_sdk.mcp.concurrency import run_blocking
+from scion_sdk.mcp.destructive import destructive_operation
 
 from arr_mcp.auth import (
     get_prowlarr_client,
@@ -34,6 +35,8 @@ def _records(resp: Any) -> list[dict[str, Any]]:
 
 def register_kg_tools(mcp: FastMCP) -> None:
     @mcp.tool(tags={"kg"})
+    # Row: CONN-ARR-MCP-CONNECTOR-CONTENT-R006
+    @destructive_operation
     async def arr_ingest_library(
         services: str = Field(
             default="movies,series,indexers",

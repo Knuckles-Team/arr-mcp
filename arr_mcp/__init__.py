@@ -1,5 +1,6 @@
 from scion_sdk.connector import Connector
 
+from arr_mcp import tool_effects
 from arr_mcp.api.api_client_bazarr import Api as BazarrApi
 from arr_mcp.api.api_client_chaptarr import Api as ChaptarrApi
 from arr_mcp.api.api_client_lidarr import Api as LidarrApi
@@ -37,4 +38,5 @@ connector = Connector(
             "prefix": "chaptarr",
         },
     ),
+    extra_registrations=(tool_effects.register_tool_effects,),
 )

@@ -11,7 +11,7 @@ sync:
   text_field: description
   updated_field: ''
   doc_type: indexer
-  tool_schema_sha256: 5c5f5024aa27844d22cd263115a303cc3e5a4f829e5d8caf1df9159899aab1d9
+  tool_schema_sha256: 2d5593b9bece3d906d980285b2cac16cc28af8dcc43416b301371bf9e0854aaf
 - preset: arr-movies
   server: arr-mcp
   tool: radarr_get_movie
