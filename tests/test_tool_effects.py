@@ -203,9 +203,8 @@ def test_no_tool_is_served_destructive_without_a_declaration_basis(
     """The served name never overrides the declaration."""
     for name, tool in sorted(served.items()):
         if tool.annotations.destructive_hint is True:
-            assert _declared_effect(name, tool) is True, (
-                f"{name}: served destructive without a declaration"
-            )
+            basis = _declared_effect(name, tool)
+            assert basis, f"{name}: served destructive without a declaration"
 
 
 # spec: CONN-ARR-MCP-CONNECTOR-CONTENT-R006
@@ -216,9 +215,8 @@ def test_every_write_verb_api_method_is_declared_destructive() -> None:
             if method_name.startswith("_") or not callable(member):
                 continue
             if operation_verb(member) in WRITE_VERBS:
-                assert is_declared_destructive(member), (
-                    f"{prefix}_{method_name}: a write verb without the declaration"
-                )
+                tool_name = f"{prefix}_{method_name}"
+                assert is_declared_destructive(member), tool_name
 
 
 # spec: CONN-ARR-MCP-CONNECTOR-CONTENT-R006
@@ -336,9 +334,7 @@ def test_no_closed_model_carries_a_secret_shaped_field() -> None:
             return
         seen.add(model)
         for field in model.model_fields:
-            assert not SECRET_SHAPED_FIELD.search(field), (
-                f"{model.__name__}.{field}: a secret-shaped field in a closed model"
-            )
+            assert not SECRET_SHAPED_FIELD.search(field), f"{model.__name__}.{field}"
         for field in model.model_fields.values():
             nested = tool_effects._nested_model(field.annotation)
             if nested is not None:
@@ -362,12 +358,8 @@ def test_a_modeled_read_narrows_the_upstream_body_to_its_allowlist() -> None:
     raw["x-upstream-new-key"] = poison
     raw["nested"] = {"apiKey": poison, "standardEpisodeFormat": "ok"}
     narrowed = tool_effects._narrow(raw, spec)
-    assert set(narrowed) == set(model.model_fields), (
-        "the narrowed body carries a key outside the model"
-    )
-    assert poison not in json.dumps(narrowed), (
-        "a secret-shaped value left the connector"
-    )
+    assert set(narrowed) == set(model.model_fields), "a key outside the model"
+    assert poison not in json.dumps(narrowed), "a secret value left the connector"
 
 
 # spec: CONN-ARR-MCP-CONNECTOR-CONTENT-R006
