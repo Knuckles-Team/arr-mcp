@@ -369,31 +369,29 @@ def test_the_method_wrapper_narrows_and_keeps_the_declaration() -> None:
 
     poison = secrets.token_hex(16)
 
-    class FakeClient:
-        def get_config_naming(self) -> Any:
-            return {
-                "id": 1,
-                "renameEpisodes": True,
-                "replaceIllegalCharacters": True,
-                "colonReplacementFormat": 1,
-                "customColonReplacementFormat": None,
-                "multiEpisodeStyle": 0,
-                "standardEpisodeFormat": "f",
-                "dailyEpisodeFormat": "f",
-                "animeEpisodeFormat": "f",
-                "seriesFolderFormat": "f",
-                "seasonFolderFormat": "f",
-                "specialsFolderFormat": "f",
-                "password": poison,
-            }
+    def get_config_naming(self: Any) -> Any:
+        return {
+            "id": 1,
+            "renameEpisodes": True,
+            "replaceIllegalCharacters": True,
+            "colonReplacementFormat": 1,
+            "customColonReplacementFormat": None,
+            "multiEpisodeStyle": 0,
+            "standardEpisodeFormat": "f",
+            "dailyEpisodeFormat": "f",
+            "animeEpisodeFormat": "f",
+            "seriesFolderFormat": "f",
+            "seasonFolderFormat": "f",
+            "specialsFolderFormat": "f",
+            "password": poison,
+        }
 
-    original = FakeClient.get_config_naming
-    destructive_operation(original)
-    original.__http_method__ = "GET"
+    destructive_operation(get_config_naming)
+    get_config_naming.__http_method__ = "GET"
     wrapped = tool_effects._wrap_filter(
-        original, tool_effects._allowlist_of(tool_effects.SonarrNamingConfig)
+        get_config_naming, tool_effects._allowlist_of(tool_effects.SonarrNamingConfig)
     )
-    result = wrapped(FakeClient())
+    result = wrapped(None)
     assert poison not in json.dumps(result), "the wrapper let a secret key through"
     assert is_declared_destructive(wrapped) is True
     assert operation_verb(wrapped) == "GET"
