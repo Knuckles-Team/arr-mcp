@@ -7,9 +7,10 @@ Written by ``scripts/generate_api_client.py`` from the Seerr API description
 
 from __future__ import annotations
 
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal, get_args
 
 from pydantic import Field
+from scion_sdk.exceptions import RefusalError
 from scion_sdk.tls.profile import ResolvedTLSProfile
 from scion_sdk.tls.resolve import resolve_tls_profile
 
@@ -21,6 +22,19 @@ from arr_mcp.api._security import (
     send_request,
     validate_base_url,
 )
+
+#: The fields of an override rule, as the server names them.
+OverrideRuleField = Literal[
+    "users",
+    "genre",
+    "language",
+    "keywords",
+    "profileId",
+    "rootFolder",
+    "tags",
+    "radarrServiceId",
+    "sonarrServiceId",
+]
 
 
 def _clean(values: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -3521,21 +3535,130 @@ class Api:
         """
         return self._request("GET", "/api/v1/overrideRule")
 
-    def post_override_rule(self) -> Any:
+    # Row: CONN-ARR-MCP-SUITE-R019
+    def post_override_rule(
+        self,
+        *,
+        users: Annotated[
+            str | None,
+            Field(description="User ids the rule applies to, comma-separated"),
+        ] = None,
+        genre: Annotated[
+            str | None, Field(description="Genre ids, comma-separated")
+        ] = None,
+        language: Annotated[
+            str | None, Field(description="Original languages, separated by |")
+        ] = None,
+        keywords: Annotated[
+            str | None, Field(description="Keyword ids, comma-separated")
+        ] = None,
+        profile_id: Annotated[
+            int | None, Field(description="Quality profile id to use")
+        ] = None,
+        root_folder: Annotated[
+            str | None, Field(description="Root folder to use")
+        ] = None,
+        tags: Annotated[
+            str | None, Field(description="Tag ids to add, comma-separated")
+        ] = None,
+        radarr_service_id: Annotated[
+            int | None, Field(description="Radarr server the rule belongs to")
+        ] = None,
+        sonarr_service_id: Annotated[
+            int | None, Field(description="Sonarr server the rule belongs to")
+        ] = None,
+    ) -> Any:
         """Create override rule
 
         POST /api/v1/overrideRule
         """
-        return self._request("POST", "/api/v1/overrideRule")
+        body = _clean(
+            {
+                "users": users,
+                "genre": genre,
+                "language": language,
+                "keywords": keywords,
+                "profileId": profile_id,
+                "rootFolder": root_folder,
+                "tags": tags,
+                "radarrServiceId": radarr_service_id,
+                "sonarrServiceId": sonarr_service_id,
+            }
+        )
+        if body is None:
+            raise RefusalError(
+                "OVERRIDE_RULE_EMPTY", "a rule needs at least one condition or setting"
+            )
+        return self._request("POST", "/api/v1/overrideRule", data=body)
 
+    # Row: CONN-ARR-MCP-SUITE-R019
     def put_override_rule_rule_id(
-        self, *, rule_id: Annotated[float, Field(description="ruleId")]
+        self,
+        *,
+        rule_id: Annotated[int, Field(description="ruleId")],
+        users: Annotated[
+            str | None,
+            Field(description="User ids the rule applies to, comma-separated"),
+        ] = None,
+        genre: Annotated[
+            str | None, Field(description="Genre ids, comma-separated")
+        ] = None,
+        language: Annotated[
+            str | None, Field(description="Original languages, separated by |")
+        ] = None,
+        keywords: Annotated[
+            str | None, Field(description="Keyword ids, comma-separated")
+        ] = None,
+        profile_id: Annotated[
+            int | None, Field(description="Quality profile id to use")
+        ] = None,
+        root_folder: Annotated[
+            str | None, Field(description="Root folder to use")
+        ] = None,
+        tags: Annotated[
+            str | None, Field(description="Tag ids to add, comma-separated")
+        ] = None,
+        radarr_service_id: Annotated[
+            int | None, Field(description="Radarr server the rule belongs to")
+        ] = None,
+        sonarr_service_id: Annotated[
+            int | None, Field(description="Sonarr server the rule belongs to")
+        ] = None,
+        clear: Annotated[
+            list[OverrideRuleField] | None, Field(description="Fields to empty")
+        ] = None,
     ) -> Any:
-        """Update override rule
+        """Update override rule: a field that is not given keeps its value
 
         PUT /api/v1/overrideRule/{ruleId}
         """
-        return self._request("PUT", f"/api/v1/overrideRule/{rule_id}")
+        changes = _clean(
+            {
+                "users": users,
+                "genre": genre,
+                "language": language,
+                "keywords": keywords,
+                "profileId": profile_id,
+                "rootFolder": root_folder,
+                "tags": tags,
+                "radarrServiceId": radarr_service_id,
+                "sonarrServiceId": sonarr_service_id,
+            }
+        )
+        emptied = dict.fromkeys(clear or ())
+        if not changes and not emptied:
+            raise RefusalError("OVERRIDE_RULE_EMPTY", "no field to change is given")
+        # The server assigns every field from the body, so it gets all of them.
+        body = {**self._override_rule(rule_id), **(changes or {}), **emptied}
+        return self._request("PUT", f"/api/v1/overrideRule/{rule_id}", data=body)
+
+    def _override_rule(self, rule_id: int) -> dict[str, Any]:
+        """The current fields of one rule, as an update has to send them."""
+        rules = self.get_override_rule()["result"]
+        rule = next((rule for rule in rules if rule.get("id") == rule_id), None)
+        if rule is None:
+            raise RefusalError("OVERRIDE_RULE_UNKNOWN", f"no override rule {rule_id}")
+        return {field: rule.get(field) for field in get_args(OverrideRuleField)}
 
     def delete_override_rule_rule_id(
         self, *, rule_id: Annotated[float, Field(description="ruleId")]
