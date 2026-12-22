@@ -88,3 +88,7 @@ The arr-mcp connector's served record classes join with the classes other fleet 
 - OWL: :Library rdfs:subClassOf core:MediaLibrary.
 - SHACL: every served library resolves to its declared core:MediaLibrary parent.
 - UQL: SELECT ?x WHERE { ?x a arr:Library }.
+
+## Overlap check
+
+`jellyfin-mcp` serves the media server: its libraries, its playback and its own user accounts. `qbittorrent-agent` serves a download client. This connector serves the applications that manage a media collection and the portal where people ask for media. The portal takes over an account of the media server, but it keeps its own rights for each person, so its account rows belong here. No tool here changes an account on the media server.

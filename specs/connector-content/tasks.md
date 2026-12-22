@@ -102,3 +102,13 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. Order is pr
 - [ ] T096 [US1] CONN-ARR-MCP-CONNECTOR-CONTENT-R004.93 Regenerate the client and the served surface from the pinned per-app upstream specs so `POST /import-from-plex` and `POST /import-from-jellyfin` are served and the extraction artifacts stay out; bound test `tests/test_surface_contracts.py::test_untagged_import_operations_are_served` (planned).
 - [ ] T097 [US1] CONN-ARR-MCP-CONNECTOR-CONTENT-R004.94 Regenerate the client and the served surface from the pinned per-app upstream specs so the 30 method-mismatched bindings use the universe's methods; bound test `tests/test_surface_contracts.py::test_method_mismatches_are_reconciled` (planned).
 - [ ] T098 [US1] CONN-ARR-MCP-CONNECTOR-CONTENT-R005 Serve the surface through the package aggregator: keep the declaration module as the re-export, keep the served surface byte-identical and bind the differential test.
+- [ ] T099 [US1] CONN-ARR-MCP-CONNECTOR-CONTENT-R013 Ensure the account.
+  - Files: new: `arr_mcp/mcp/mcp_seerr_person.py`, new: `tests/test_request_portal_person.py`.
+  - Outcome: The test must make an account, call again, find an administrator and miss the person on the media server.
+  - Refusal triggers: PERSON_NOT_FOUND, PRIVILEGE_REFUSED.
+  - Accept: `pytest tests/test_request_portal_person.py::test_a_repeated_call_makes_one_regular_account -q`.
+- [ ] T100 [US1] CONN-ARR-MCP-CONNECTOR-CONTENT-R013.1 Switch off the account.
+  - Files: new: `arr_mcp/mcp/mcp_seerr_person.py`, new: `tests/test_request_portal_person.py`.
+  - Outcome: The test must switch off, call again, read the history and switch on.
+  - Refusal triggers: PERSON_NOT_FOUND.
+  - Accept: `pytest tests/test_request_portal_person.py::test_a_switched_off_account_keeps_its_history -q`.
