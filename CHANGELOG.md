@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.5] - 2026-12-22
+
 ### Fixed
 - `seerr_put_override_rule_rule_id` sent no fields, and the server empties every field it does not receive, so each update emptied the rule. It now takes the fields, reads the rule first and keeps what is not given; `clear` empties fields (CONN-ARR-MCP-SUITE-R019).
 - `seerr_post_override_rule` takes the fields of the rule. Before, it created an empty one.
