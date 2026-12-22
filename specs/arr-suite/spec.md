@@ -95,6 +95,10 @@ An operator gives a list of songs; the agent finds which album holds each, reque
 - Chaptarr serves the Readarr v1 API.
 - The SDK serves packaged skills, prompts and ontology files (`CONN-ARR-MCP-CONNECTOR-CONTENT-R001`).
 
+## Overlap check
+
+The search `git grep -n -iE "override.?rule" -- specs` found no other row about override rules. `CONN-ARR-MCP-SUITE-R001` owns the one-tool-per-operation rule and stays as it is; `CONN-ARR-MCP-SUITE-R019` owns the fields of an override rule.
+
 ## Traceability
 
 | Label | Rows | Design section | Test ID | Evidence |
