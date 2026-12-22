@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- `seerr_put_override_rule_rule_id` sent no fields, and the server empties every field it does not receive, so each update emptied the rule. It now takes the fields, reads the rule first and keeps what is not given; `clear` empties fields (CONN-ARR-MCP-SUITE-R019).
+- `seerr_post_override_rule` takes the fields of the rule. Before, it created an empty one.
+
 ## [3.1.4] - 2026-12-03
 
 ### Changed

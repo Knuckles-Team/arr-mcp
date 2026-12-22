@@ -16680,9 +16680,20 @@ CONTRACTS = (
             ),
             ToolStep(
                 "seerr_post_override_rule",
-                params=(),
+                params=(
+                    "genre",
+                    "keywords",
+                    "language",
+                    "profile_id",
+                    "radarr_service_id",
+                    "root_folder",
+                    "sonarr_service_id",
+                    "tags",
+                    "users",
+                ),
                 result=("result",),
                 refusals=(
+                    Refusal("OVERRIDE_RULE_EMPTY", "no field is given"),
                     Refusal(
                         "ACCESS_DENIED", "the credential lacks access to the operation"
                     ),
@@ -16714,9 +16725,23 @@ CONTRACTS = (
             ),
             ToolStep(
                 "seerr_put_override_rule_rule_id",
-                params=("rule_id",),
+                params=(
+                    "clear",
+                    "genre",
+                    "keywords",
+                    "language",
+                    "profile_id",
+                    "radarr_service_id",
+                    "root_folder",
+                    "rule_id",
+                    "sonarr_service_id",
+                    "tags",
+                    "users",
+                ),
                 result=("result",),
                 refusals=(
+                    Refusal("OVERRIDE_RULE_EMPTY", "no field to change is given"),
+                    Refusal("OVERRIDE_RULE_UNKNOWN", "no rule has the given id"),
                     Refusal(
                         "ACCESS_DENIED", "the credential lacks access to the operation"
                     ),

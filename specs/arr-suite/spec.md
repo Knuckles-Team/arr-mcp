@@ -80,6 +80,7 @@ An operator gives a list of songs; the agent finds which album holds each, reque
 - **FR-015**: Resolve a wanted song to candidate albums. Rows: `CONN-ARR-MCP-SUITE-R016`.
 - **FR-016**: Request one album, idempotently and without deletion. Rows: `CONN-ARR-MCP-SUITE-R017`.
 - **FR-017**: Album progress joins queue, history and files. Rows: `CONN-ARR-MCP-SUITE-R018`.
+- **FR-018**: An override rule is written with its fields. Rows: `CONN-ARR-MCP-SUITE-R019`.
 
 ## Success Criteria
 
@@ -115,6 +116,7 @@ An operator gives a list of songs; the agent finds which album holds each, reque
 | FR-015 | `CONN-ARR-MCP-SUITE-R016` | [plan.md](plan.md) | T-015 | [test-spec.md](test-spec.md) |
 | FR-016 | `CONN-ARR-MCP-SUITE-R017` | [plan.md](plan.md) | T-016 | [test-spec.md](test-spec.md) |
 | FR-017 | `CONN-ARR-MCP-SUITE-R018` | [plan.md](plan.md) | T-017 | [test-spec.md](test-spec.md) |
+| FR-018 | `CONN-ARR-MCP-SUITE-R019` | [plan.md](plan.md) | T-018 | [test-spec.md](test-spec.md) |
 
 ## Cross-connector use cases
 
