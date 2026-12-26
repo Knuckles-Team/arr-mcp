@@ -112,3 +112,4 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. Order is pr
   - Outcome: The test must switch off, call again, read the history and switch on.
   - Refusal triggers: PERSON_NOT_FOUND.
   - Accept: `pytest tests/test_request_portal_person.py::test_a_switched_off_account_keeps_its_history -q`.
+- [x] T101 [US1] CONN-ARR-MCP-CONNECTOR-CONTENT-R006 Closed output models and declared destructive writes.

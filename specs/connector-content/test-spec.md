@@ -109,8 +109,7 @@ Governing spec: [spec.md](spec.md).
 - `CONN-ARR-MCP-CONNECTOR-CONTENT-R005`: `tests/test_surface_aggregator.py::test_the_served_surface_is_byte_identical` (planned): the served surface reads byte-identical through the declaration module alone and through the aggregator's reachable modules.
 - `CONN-ARR-MCP-CONNECTOR-CONTENT-R013`: planned L2 `tests/test_request_portal_person.py::test_a_repeated_call_makes_one_regular_account`.
 - `CONN-ARR-MCP-CONNECTOR-CONTENT-R013.1`: planned L2 `tests/test_request_portal_person.py::test_a_switched_off_account_keeps_its_history`.
-
-
+- `CONN-ARR-MCP-CONNECTOR-CONTENT-R006`: `tests/test_tool_effects.py::test_every_served_tool_matches_its_declared_effect`, `::test_every_write_verb_api_method_is_declared_destructive`, `::test_every_closed_configuration_read_serves_its_closed_model` and `::test_a_modeled_read_narrows_the_upstream_body_to_its_allowlist`. Served effects follow the declarations and closed reads keep only their allowlisted fields.
 
 ## Failure modes
 
